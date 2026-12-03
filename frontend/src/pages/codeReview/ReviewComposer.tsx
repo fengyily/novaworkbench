@@ -225,8 +225,7 @@ export default function ReviewComposer(props: Props) {
               {branchForm.savedAt > 0 && <span className="cr-saved">{t('projects.detail.reviewDescSaved')}</span>}
             </label>
             <textarea
-              className="form-input cr-desc"
-              rows={5}
+              className="form-input form-textarea"
               placeholder={t('projects.detail.reviewDescPlaceholder')}
               value={branchForm.description}
               onChange={e => branchForm.onDescriptionChange(e.target.value)}
