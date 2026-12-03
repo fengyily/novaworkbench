@@ -114,13 +114,11 @@
   margin-bottom: 16px;
 }
 
+/* The persona prompt is a code-like field: keep the monospace face as
+   this page's own modifier and let the shared rule in index.css own the
+   rest of the typography (size / leading / resize). */
 .role-prompt-input {
-  width: 100%;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
-  line-height: 1.6;
-  resize: vertical;
-  min-height: 160px;
+  font-family: var(--font-mono);
 }
 
 .role-card-actions {
@@ -159,8 +157,5 @@
   }
   .role-card {
     padding: 16px;
-  }
-  .role-prompt-input {
-    min-height: 140px;
   }
 }

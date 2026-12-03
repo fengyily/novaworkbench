@@ -24,6 +24,14 @@ const VISIBLE_PROPS = [
   'border', 'color', 'background', 'height', 'minWidth', 'boxShadow',
 ];
 
+/**
+ * Roles whose box height is a deliberate size choice, not a style token.
+ * A textarea's height comes from its `rows` attribute: a 10-row
+ * persona-prompt editor and a 3-row chat input are two different
+ * controls, so their heights are not comparable across pages.
+ */
+const SIZE_BY_ROWS = new Set(['textarea']);
+
 /** Routes that are allowed to look different from the rest of the app. */
 const EXCLUDED_GROUPS = new Set(['auth', 'stub']);
 
@@ -76,6 +84,16 @@ export function runRuntimeRules(manifest, probeDir) {
     // Which visible properties actually differ between the variants?
     const first = [...distinct.values()][0].fingerprint;
     const differing = VISIBLE_PROPS.filter((p) => {
+      // A textarea's height is decided by its `rows` attribute: a 10-row
+      // persona-prompt editor and a 3-row chat input are two different
+      // controls, so their heights are not comparable — comparing them
+      // reports "this field is taller", not "this control is styled
+      // differently". Heights are only compared between textareas of the
+      // same row count; every other property is still compared.
+      if (p === 'height' && SIZE_BY_ROWS.has(role)) {
+        const rowCounts = new Set([...distinct.values()].map((v) => String(v.fingerprint.rows)));
+        if (rowCounts.size > 1) return false;
+      }
       const values = new Set([...distinct.values()].map((v) => String(v.fingerprint[p])));
       return values.size > 1;
     });
