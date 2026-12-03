@@ -1426,6 +1426,25 @@ body.no-scroll {
 .form-input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 select.form-input { cursor: pointer; }
 
+/* ── Form textareas ───────────────────────────────────────────
+   Form controls do not inherit font-family / line-height from the
+   page: the UA stylesheet resets them to Arial / normal. Every page
+   that needed a real look re-stated the same three declarations
+   (.cr-desc, .create-req-form textarea.form-input,
+   .modal-content textarea) — and the pages that forgot kept the UA
+   default.
+
+   This is the single source of truth for the form-textarea look.
+   `:where()` keeps it at zero specificity so a page modifier class
+   (e.g. the monospace persona prompt) can always stack on top of it
+   instead of fighting it. */
+:where(textarea.form-input) {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
 /* ───────── 精致搜索栏 ─────────
    左侧嵌入搜索 emoji（不引图标库），右侧可选 ×清除。视觉上比默认
    .form-input 多一圈 ring 与内嵌图标占位，避免「文本框有点丑」的廉
@@ -1478,10 +1497,6 @@ select.form-input { cursor: pointer; }
   flex-shrink: 0;
 }
 .search-input-clear:hover { color: var(--color-text); background: var(--color-hover); }
-/* Textareas inherit font and let users resize vertically. Apply via
-   `form-input form-textarea` so all `<textarea>`s in forms use the
-   project body face (not the mono fallback). */
-.form-textarea { font-family: inherit; resize: vertical; }
 .form-hint {
   display: block;
   font-size: 12px;

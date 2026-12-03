@@ -57,6 +57,7 @@ export function collectProbe() {
 
   function fingerprint(el) {
     const cs = getComputedStyle(el);
+    const tag = el.tagName.toLowerCase();
     return {
       fontSize: px(cs.fontSize),
       fontWeight: cs.fontWeight,
@@ -72,6 +73,10 @@ export function collectProbe() {
       minWidth: px(cs.minWidth),
       boxShadow: cs.boxShadow === 'none' ? 'none' : cs.boxShadow,
       display: cs.display,
+      // A textarea's box height comes from its `rows` attribute, not from
+      // CSS: the row count is the author's explicit size choice, and it is
+      // what tells R11 whether two textareas are the same control.
+      rows: tag === 'textarea' ? (el.getAttribute('rows') || '2') : '',
     };
   }
 
