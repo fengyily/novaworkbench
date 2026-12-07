@@ -1,0 +1,267 @@
+/* JobsBoard.css — page-private chrome of the Jobs board.
+   The log renderer itself (`.coding-line*`) is NOT here: it lives in
+   styles/job-stream.css and is shared with the requirement detail page. */
+
+.jobs-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Fill the viewport height under the app header so the rows can share it. */
+  height: calc(100vh - 120px);
+  min-height: 360px;
+}
+
+/* ── toolbar ─────────────────────────────────────────────────────────── */
+.jobs-board-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jobs-board-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.jobs-board-count {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.jobs-board-filters,
+.jobs-board-layouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jobs-board-spacer { flex: 1 1 auto; }
+
+.jobs-chip {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.jobs-chip:hover { color: var(--color-text); }
+.jobs-chip.is-active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.jobs-board-note {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.jobs-board-note.is-warn { color: var(--color-warning); }
+
+/* ── grid ────────────────────────────────────────────────────────────── */
+/* flex: 1 1 0 on rows + tiles makes every row the same height and every tile
+   in a row the same width; min-height/min-width: 0 is what lets a log panel
+   shrink below its content instead of blowing the row up. */
+.jobs-board-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.jobs-board-row {
+  display: flex;
+  gap: 12px;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.jobs-board-tile {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── tile ────────────────────────────────────────────────────────────── */
+.jobs-tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  overflow: hidden;
+}
+.jobs-tile.is-focused { border-color: var(--color-primary); }
+
+/* The shared .is-fullscreen rule (index.css) is !important-heavy and assumes
+   a scrollable panel; a tile keeps its own internal scroller, so override. */
+.jobs-tile.is-fullscreen {
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0 !important;
+}
+
+.jobs-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #1e293b;
+  background: #111c33;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.jobs-tile-type {
+  font-size: 12px;
+  font-weight: 600;
+  color: #93c5fd;
+  white-space: nowrap;
+}
+.jobs-tile-title {
+  font-size: 13px;
+  color: #e2e8f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.jobs-tile-owner {
+  font-size: 11px;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  padding: 1px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.jobs-tile-owner:hover { color: #e2e8f0; border-color: #475569; }
+.jobs-tile-spacer { flex: 1 1 auto; }
+.jobs-tile-time {
+  font-size: 12px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.jobs-tile-model {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+.jobs-tile-btn {
+  border: 1px solid #334155;
+  background: transparent;
+  color: #cbd5e1;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.jobs-tile-btn:hover { border-color: #475569; color: #f1f5f9; }
+
+.jobs-tile-dot.is-done { background: var(--color-success); }
+.jobs-tile-dot.is-error { background: var(--color-danger, #ef4444); }
+.jobs-tile-dot.is-stopped { background: var(--color-text-muted); }
+
+.jobs-tile-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border-bottom: 1px solid #1e293b;
+  font-size: 11px;
+  color: #94a3b8;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+.jobs-tile-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.jobs-tile-note { color: #94a3b8; }
+.jobs-tile-note.is-warn { color: #fbbf24; }
+
+.jobs-tile-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.jobs-tile-empty {
+  color: #64748b;
+  font-size: 12px;
+  padding: 8px 0;
+}
+
+/* ── empty state ─────────────────────────────────────────────────────── */
+.jobs-board-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+.jobs-board-empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.jobs-board-empty-desc {
+  margin: 0;
+  font-size: 13px;
+  max-width: 460px;
+}
+
+/* ── recently finished strip ─────────────────────────────────────────── */
+.jobs-board-finished {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--color-border);
+  padding-top: 8px;
+}
+.jobs-board-finished-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.jobs-board-finished-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding-top: 8px;
+}
+.jobs-board-tile.is-finished {
+  height: 260px;
+  flex: 0 0 auto;
+}
+
+/* ── narrow screens: one column, natural height ─────────────────────── */
+@media (max-width: 768px) {
+  .jobs-board { height: auto; }
+  .jobs-board-row { flex-direction: column; flex: 0 0 auto; }
+  .jobs-board-tile { height: 60vh; flex: 0 0 auto; }
+}

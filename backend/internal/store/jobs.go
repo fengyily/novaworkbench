@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"os/exec"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -74,8 +75,8 @@ type Job struct {
 	// guards in Append make this opt-in (older job callers stay on the
 	// pre-redaction path) so the change is a strict addition.
 	secrets []string
-	mu    sync.RWMutex
-	subs  []chan LogLine
+	mu      sync.RWMutex
+	subs    []chan LogLine
 	// cmd / cancel wire the running subprocess into the job so a handler-side
 	// Stop path can interrupt it (exec.CommandContext串起 SIGTERM → WaitDelay
 	// → SIGKILL — see gateway.go around GenerateCode). Both fields stay
@@ -416,6 +417,50 @@ func (j *Job) Snapshot() (log []LogLine, status JobStatus, exitCode int) {
 	return log, j.Status, j.ExitCode
 }
 
+// JobSummary is the metadata-only projection of a job (no log lines). It is
+// what the Jobs board reads to build its tiles; the log itself is streamed
+// through Job.Subscribe().
+type JobSummary struct {
+	JobID      string    `json:"job_id"`
+	OwnerID    string    `json:"owner_id"`
+	Type       string    `json:"type"`
+	Status     JobStatus `json:"status"`
+	Model      string    `json:"model"`
+	ErrorKind  string    `json:"error_kind,omitempty"`
+	StartedAt  int64     `json:"started_at"`
+	FinishedAt int64     `json:"finished_at"`
+	ExitCode   int       `json:"exit_code"`
+	LogCount   int       `json:"log_count"`
+}
+
+// Summary returns a consistent metadata snapshot of the job.
+func (j *Job) Summary() JobSummary {
+	j.mu.RLock()
+	defer j.mu.RUnlock()
+	return j.summaryLocked()
+}
+
+// summaryLocked builds the projection; the caller must hold j.mu (read or
+// write).
+func (j *Job) summaryLocked() JobSummary {
+	var finished int64
+	if !j.FinishedAt.IsZero() {
+		finished = j.FinishedAt.UnixMilli()
+	}
+	return JobSummary{
+		JobID:      j.ID,
+		OwnerID:    j.RequirementID,
+		Type:       j.Type,
+		Status:     j.Status,
+		Model:      j.Model,
+		ErrorKind:  j.ErrorKind,
+		StartedAt:  j.StartedAt.UnixMilli(),
+		FinishedAt: finished,
+		ExitCode:   j.ExitCode,
+		LogCount:   len(j.Log),
+	}
+}
+
 // JobStore holds the most recent cap jobs in a ring buffer.
 //
 // INVARIANT: a job that is still running is never evicted. The buffer is
@@ -431,13 +476,29 @@ type JobStore struct {
 	ring []*Job
 	next int
 	size int
+	// events broadcasts "a new job was created" so the Jobs board can attach
+	// to jobs that start after it connected. Nil-safe: a zero-value JobStore
+	// (tests that build the struct literal) simply has no hub.
+	events *JobEventHub
 }
 
 // NewJobStore creates a store whose ring starts with `cap` slots. The ring
 // GROWS from there if every slot holds a running job (see Create) — the size
 // bounds concurrent jobs, not jobs ever created.
 func NewJobStore(cap int) *JobStore {
-	return &JobStore{ring: make([]*Job, cap)}
+	return &JobStore{ring: make([]*Job, cap), events: NewJobEventHub()}
+}
+
+// Events returns the store's "new job" hub. Always non-nil for a store built
+// through NewJobStore; a lazily-created hub is returned for a zero-value one
+// so callers never have to nil-check.
+func (s *JobStore) Events() *JobEventHub {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.events == nil {
+		s.events = NewJobEventHub()
+	}
+	return s.events
 }
 
 func (s *JobStore) Create(reqID string) *Job {
@@ -469,7 +530,11 @@ func (s *JobStore) Create(reqID string) *Job {
 		s.ring = append(s.ring, job)
 		s.size = len(s.ring)
 		s.next = 0
+		events := s.events
 		s.mu.Unlock()
+		if events != nil {
+			events.Notify(job.ID)
+		}
 		return job
 	}
 	s.ring[slot] = job
@@ -477,7 +542,11 @@ func (s *JobStore) Create(reqID string) *Job {
 	if s.size < len(s.ring) {
 		s.size++
 	}
+	events := s.events
 	s.mu.Unlock()
+	if events != nil {
+		events.Notify(job.ID)
+	}
 	return job
 }
 
@@ -586,5 +655,30 @@ func (s *JobStore) ActiveJobs() []ActiveJob {
 			ErrorKind:     k,
 		})
 	}
+	return out
+}
+
+// Summaries returns a metadata snapshot of EVERY job currently in the ring
+// buffer — running AND finished — newest first. Cost is O(cap).
+//
+// It is the Jobs board's entry point: ActiveJobs() deliberately returns only
+// the running minimal projection (the list pages poll it every 5s), while the
+// board also needs the recently-finished jobs so a tile can collapse into the
+// "recently finished" strip instead of vanishing.
+func (s *JobStore) Summaries() []JobSummary {
+	s.mu.Lock()
+	jobs := make([]*Job, 0, len(s.ring))
+	for _, j := range s.ring {
+		if j != nil {
+			jobs = append(jobs, j)
+		}
+	}
+	s.mu.Unlock()
+
+	out := make([]JobSummary, 0, len(jobs))
+	for _, j := range jobs {
+		out = append(out, j.Summary())
+	}
+	sort.SliceStable(out, func(a, b int) bool { return out[a].StartedAt > out[b].StartedAt })
 	return out
 }

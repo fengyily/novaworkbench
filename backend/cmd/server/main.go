@@ -348,6 +348,11 @@ func main() {
 	scannerH := handler.NewScannerHandler(scannerSvc)
 	sharedJobs := store.NewJobStore(50)
 	preflightH := handler.NewPreflightHandler(pfRegistry, sharedJobs)
+	// Jobs board — resolves titles for the ring buffer's jobs at read time
+	// (Job.RequirementID is semantically overloaded across ~40 producers) and
+	// multiplexes every job's log into ONE SSE connection.
+	jobBoardSvc := service.NewJobBoardService(database)
+	jobsBoardH := handler.NewJobsBoardHandler(sharedJobs, jobBoardSvc, aclSvc)
 	// SubTaskRunner is the shared executor for child-agent rows: both the
 	// wizard (manual sub-tasks + auto-orchestrated children) and the merge
 	// handler (push + PR sub-task) delegate to it. Constructed once so the
@@ -1212,6 +1217,15 @@ func main() {
 	mux.HandleFunc("GET /api/wizard/jobs/{id}", wizardH.GetJob)
 	mux.HandleFunc("GET /api/wizard/jobs/{id}/stream", wizardH.StreamJob)
 	mux.HandleFunc("GET /api/wizard/active-jobs", wizardH.GetActiveJobs)
+
+	// Jobs board — the live grid of every running job.
+	//   GET /api/jobs         → card list (running + recently finished)
+	//   GET /api/jobs/stream  → ONE multiplexed SSE carrying every job's log
+	// A single stream is deliberate: browsers cap HTTP/1.1 at 6 concurrent
+	// connections per origin, so one stream per tile would stall at the 7th.
+	jobsPerm := middleware.RequirePermission(aclSvc, "menu.jobs")
+	mux.HandleFunc("GET /api/jobs", jobsPerm(http.HandlerFunc(jobsBoardH.List)).ServeHTTP)
+	mux.HandleFunc("GET /api/jobs/stream", jobsPerm(http.HandlerFunc(jobsBoardH.Stream)).ServeHTTP)
 	mux.HandleFunc("POST /api/wizard/refine-doc", wizardH.RefineDoc)
 	mux.HandleFunc("POST /api/wizard/apply-doc", wizardH.ApplyDoc)
 	// Wiki-kind document generator — plan-mode claude that produces a

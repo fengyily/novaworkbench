@@ -4574,3 +4574,40 @@ export const crossRequirementsApi = {
   streamVerifyUrl: (id: string, phaseId: string, jobId: string) =>
     `/api/cross-requirements/${id}/phases/${phaseId}/verify/${jobId}/stream`,
 };
+
+// ── Jobs board ──────────────────────────────────────────────────────────────
+// The board multiplexes EVERY running job into ONE SSE connection
+// (GET /api/jobs/stream) — browsers cap HTTP/1.1 at 6 concurrent connections
+// per origin, so opening a stream per tile would stall at the 7th tile.
+
+/** One tile on the Jobs board. Titles are resolved server-side at read time. */
+export interface JobBoardCard {
+  job_id: string;
+  type: string;
+  status: string;
+  model: string;
+  error_kind?: string;
+  title: string;
+  /** sub_task | requirement | cross_requirement | project | agent_server | preflight | unknown */
+  owner_kind: string;
+  owner_id: string;
+  owner_href: string;
+  project_id: string;
+  started_at: number;
+  finished_at: number;
+  duration_ms: number;
+  log_count: number;
+}
+
+/** A job's card plus the tail of its log, as carried by the snapshot frame. */
+export interface JobBoardSnapshotJob extends JobBoardCard {
+  lines: import('../utils/logLines').LogLine[];
+  truncated: boolean;
+}
+
+export const jobsApi = {
+  // list — running + recently finished cards (used for the initial paint).
+  list: () => api.get<{ jobs: JobBoardCard[] }>('/api/jobs'),
+  // streamUrl — the single multiplexed SSE endpoint.
+  streamUrl: () => '/api/jobs/stream',
+};

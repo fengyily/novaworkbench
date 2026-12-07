@@ -13,6 +13,7 @@ import {
   IconSettings,
   IconMore,
   IconClock,
+  IconRobot,
 } from './icons';
 import './Layout.css';
 
@@ -28,6 +29,7 @@ const RequirementsIcon = (p: NavIconProps) => <IconRequirements size={18} {...p}
 const CrossProjectsIcon = (p: NavIconProps) => <IconCrossProjects size={18} {...p} />;
 const ReportIcon = (p: NavIconProps) => <IconReport size={18} {...p} />;
 const ScheduleIcon = (p: NavIconProps) => <IconClock size={18} {...p} />;
+const JobsIcon = (p: NavIconProps) => <IconRobot size={18} {...p} />;
 
 // navItems holds translation KEYS (not labels): a module-level string would
 // freeze the language at import time, while a key resolves on every render.
@@ -38,6 +40,9 @@ const navItems = [
   { to: '/projects', labelKey: 'nav.projects', end: false, permission: 'menu.projects', shortLabelKey: 'nav.projects', Icon: FolderIcon },
   { to: '/requirements', labelKey: 'nav.requirements', end: false, permission: 'menu.projects', shortLabelKey: 'nav.requirements', Icon: RequirementsIcon },
   { to: '/cross-requirements', labelKey: 'nav.crossRequirements', end: false, permission: 'menu.cross_requirements', shortLabelKey: 'nav.crossRequirements', Icon: CrossProjectsIcon },
+  // Jobs board — deliberately right after /requirements: it is the high-frequency
+  // entry point, so it takes the 4th mobile tab-bar slot.
+  { to: '/jobs', labelKey: 'nav.jobs', end: false, permission: 'menu.jobs', shortLabelKey: 'nav.jobsShort', Icon: JobsIcon },
   { to: '/schedules', labelKey: 'nav.schedules', end: false, permission: 'menu.projects', shortLabelKey: 'nav.schedulesShort', Icon: ScheduleIcon },
   { to: '/reports', labelKey: 'nav.reports', end: false, permission: 'menu.reports', shortLabelKey: 'nav.reports', Icon: ReportIcon },
 ] as const;
@@ -195,6 +200,7 @@ export default function Layout() {
     if (path.startsWith('/cross-requirements')) return { key: 'nav.section.crossRequirements' as const, back: null };
     if (path.startsWith('/requirements/')) return { key: '' as const, back: null };
     if (path.startsWith('/requirements')) return { key: 'nav.section.requirements' as const, back: null };
+    if (path.startsWith('/jobs')) return { key: 'nav.section.jobs' as const, back: null };
     if (path.startsWith('/projects/add')) return { key: 'nav.section.addProject' as const, back: '/projects' };
     if (path.startsWith('/projects/')) return { key: '' as const, back: null };
     if (path.startsWith('/projects')) return { key: 'nav.section.projects' as const, back: null };

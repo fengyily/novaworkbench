@@ -781,6 +781,12 @@ CREATE TABLE IF NOT EXISTS sub_tasks (
 	FOREIGN KEY (requirement_id) REFERENCES requirements(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_sub_tasks_req ON sub_tasks(requirement_id);
+-- Jobs 看板按 job_id 反查子任务标题（Job.RequirementID 语义重载，子任务是
+-- 数量最多的一类 job）。放在 canonical 块里而不是 alterColumns：MySQL 下
+-- alterColumns 追加的列仍是 TEXT，建索引会报 "BLOB/TEXT column used in key
+-- specification" 直接让 migrate() 失败；canonical 块里 job_id 会被
+-- mysqlIndexedCol 改写成 VARCHAR(64)。
+CREATE INDEX IF NOT EXISTS idx_sub_tasks_job ON sub_tasks(job_id);
 
 -- Model reasoning captured while a manual sub-task ran. Kept in its own table
 -- (not a sub_tasks column) so List / SSE payloads never carry tens of KB of

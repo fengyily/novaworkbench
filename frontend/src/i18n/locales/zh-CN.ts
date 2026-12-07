@@ -20,6 +20,7 @@ import settings from './modules/settings';
 import components from './modules/components';
 import { claudeDoc } from './modules/claudeDoc';
 import { crossRequirements } from './modules/crossRequirements';
+import jobs from './modules/jobs';
 
 
 const zhCN = {
@@ -41,6 +42,7 @@ const zhCN = {
   settings,
   claudeDoc,
   crossRequirements,
+  jobs,
 
   components,
 };

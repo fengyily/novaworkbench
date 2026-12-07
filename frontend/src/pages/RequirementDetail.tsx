@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, Fragment, type ReactNode, type CSSProperties } from 'react';
+import { useState, useEffect, useRef, useCallback, Fragment, type CSSProperties } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { requirementsApi, projectsApi, API_BASE, authedFetch, statusLabelKeys, mergeApi, usageApi, usageTotalInput, fmtCost, stepLabelKeys, rolesApi, claudeApi, claudeSettingsPrefix, wizardApi, agentServersApi, subTasksApi, knowledgeApi, DefaultModelLabel, MARK_PRESETS, parseMarks, type AgentServer, type Requirement, type Project, type MergeState, type RequirementUsage, type UsageRow, kindLabelKeys, kindOf, STAGE_VISIBILITY, type Kind, type CostItem, type OrchestrationBatch, type ClaudeConfigItem, type DesignRevision, defaultBranchName, type RequirementReference } from '../api/client';
@@ -77,6 +77,7 @@ import {
   IconArchitect,
 } from '../components/icons';
 import MarkdownRender from '../components/MarkdownRender';
+import JobStreamLog from '../components/JobStreamLog';
 import { rewriteNovaLinks } from '../components/RichDescriptionEditor/rewriteNovaLinks';
 import DiagramGenerator from '../components/DiagramGenerator';
 import { exportDesignPdf } from '../utils/exportDesignPdf';
@@ -89,7 +90,7 @@ import {
 import { fmtDateTime, fmtNumber, fmtDate } from '../utils/intl';
 import { appendLogLine, coalesceLogLines, type LogLine, type UsageInfo, parseUsageSnapshots } from '../utils/logLines';
 import { createReplaySkipper } from '../utils/jobStream';
-import { buildPhaseGroups, formatDuration, useTick } from '../utils/phaseGroups';
+import { formatDuration, useTick } from '../utils/phaseGroups';
 import { ContextUsageBar } from '../components/ContextUsageBar';
 import { SessionContextStrip } from '../components/SessionContextStrip';
 // Shared Markdown typography surface. The detail page used to roll its own
@@ -263,128 +264,6 @@ function formatSpan(ms: number): string {
   const sec = totalSec % 60;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m ${sec}s`;
-}
-
-// Renders JobStore log lines into a dark coding panel. Consecutive "message"
-// lines (Claude's assistant text, streamed token-by-token as separate LogLines)
-// are joined back into one markdown string and rendered via ReactMarkdown so
-// ```code blocks``` become real <pre> with a distinct background instead of
-// plain text that blends into the panel. Joining also avoids spurious
-// mid-line breaks: token deltas often split a single source line across two
-// LogLines, and rendering each in its own block div would wrap them apart.
-// Renders the design / coding / merge job's progress panel: groups phase
-// + tool_call lines into named phases (with per-phase + per-tool-call
-// durations), while message / result / error / done / conflict lines render
-// as before so the AI summary and conflict list keep their ReactMarkdown
-// styling.
-function CodingLines({ lines, working }: { lines: LogLine[]; working?: boolean }) {
-  // Re-render every 500ms while working so any trailing (still-active) phase
-  // shows a live duration. The counter value is unused.
-  useTick(!!working);
-  const nodes: ReactNode[] = [];
-  let key = 0;
-
-  // Walk through the line stream. When we hit a `phase` line, accumulate
-  // until the next `phase` (or end) and render the run as a single phase
-  // block. message / result / error / done / conflict pass through.
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.type === 'phase') {
-      const phaseStart = i;
-      const group: LogLine[] = [];
-      while (i < lines.length && lines[i].type === 'phase') {
-        group.push(lines[i]);
-        i++;
-      }
-      while (i < lines.length && lines[i].type === 'tool_call') {
-        group.push(lines[i]);
-        i++;
-      }
-      nodes.push(
-        <PhaseBlock key={key++} group={group} working={!!working} phaseStartIdx={phaseStart} lines={lines} />,
-      );
-      continue;
-    }
-    if (line.type === 'message') {
-      const group: string[] = [];
-      while (i < lines.length && lines[i].type === 'message') {
-        group.push(lines[i].content);
-        i++;
-      }
-      nodes.push(
-        <div key={key++} className="coding-line coding-line-message coding-message-md">
-          <MarkdownRender content={group.join('')} />
-        </div>,
-      );
-      continue;
-    }
-    if (line.type === 'result') {
-      // The "result" line is the dev-complete summary emitted as a single
-      // LogLine (e.g. "All done. Here's the implementation summary." +
-      // Markdown). Render it through ReactMarkdown too — otherwise the
-      // summary's headings/code blocks/lists show as a garbled wall of
-      // plain text.
-      nodes.push(
-        <div key={key++} className="coding-line coding-line-message coding-message-md">
-          <MarkdownRender content={line.content} />
-        </div>,
-      );
-      i++;
-      continue;
-    }
-    nodes.push(
-      <div key={key++} className={`coding-line coding-line-${line.type}`}>{line.content}</div>,
-    );
-    i++;
-  }
-  return <>{nodes}</>;
-}
-
-// One phase block: header (label + elapsed) + thinking line + tool_call rows.
-// `group` is the consecutive run of phase + tool_call lines. `working` flips
-// the trailing phase into live-tick mode.
-function PhaseBlock({
-  group,
-  working,
-  phaseStartIdx,
-  lines,
-}: {
-  group: LogLine[];
-  working: boolean;
-  phaseStartIdx: number;
-  lines: LogLine[];
-}) {
-  const phases = buildPhaseGroups(group);
-  // The first phase in `group` is always the one the user is looking at;
-  // mark it active iff `working` AND the next line in the original stream
-  // (if any) isn't another phase boundary.
-  const lastInOriginal = phaseStartIdx + group.length >= lines.length;
-  const phase = phases[0];
-  if (!phase) return null;
-  const active = working && lastInOriginal && phase.isActive;
-  const displayMs = active ? Date.now() - phase.startedAt : phase.durationMs;
-  return (
-    <div className={`coding-line-phase-group${active ? ' active' : ''}`}>
-      <div className="coding-line-phase-header">
-        <span className="coding-line-phase-label">{phase.label}</span>
-        <span className="coding-line-phase-time">{formatDuration(displayMs)}</span>
-      </div>
-      {phase.thinking && (
-        <div className="coding-line coding-line-phase">{phase.thinking.content}</div>
-      )}
-      {phase.toolCalls.map((tc, j) => (
-        <div key={j} className="coding-line coding-line-tool_call">
-          <span>{tc.content}</span>
-          {tc.durationMs != null && tc.durationMs > 0 && (
-            <span className="coding-line-entry-time">
-              {' · '}{formatDuration(tc.durationMs)}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
 }
 
 // Strips wizard "knowledge" / "knowledge_result" events out of a log snapshot,
@@ -5836,7 +5715,7 @@ export default function RequirementDetail() {
                 disabled
                 stepLabel={t('requirements.detail2.logSessionStageArchitect')}
               />
-              <CodingLines lines={designLines} working={designing} />
+              <JobStreamLog lines={designLines} working={designing} />
               {designProcessActive && <div className="coding-line coding-line-tool_call"><IconHourglass size={12} className="icon-mr" />{t('requirements.detail2.architectPlanModeHint')}</div>}
             </div>
           )}
@@ -6362,7 +6241,7 @@ export default function RequirementDetail() {
                     emits). Renders above the log lines so the user can see
                     which knowledge entries Claude consulted. */}
                 <KnowledgeReadPanel items={knowledgeItems} empty={knowledgeEmpty} projectId={project?.id} />
-                <CodingLines lines={wikiLines} working={wikiGenerating} />
+                <JobStreamLog lines={wikiLines} working={wikiGenerating} />
                 {wikiGenerating && (
                   <div className="coding-line coding-line-tool_call">
                     <IconHourglass size={12} className="icon-mr" />
@@ -6850,7 +6729,7 @@ export default function RequirementDetail() {
                 compressedAt={codingCompressedAt}
                 onShowSummary={handleShowCodingSummary}
               />
-              <CodingLines lines={codingLines} working={coding} />
+              <JobStreamLog lines={codingLines} working={coding} />
               {/* Progress hint. req.coding_phase (set only by the plan-mode
                   split path) names the phase concretely — "正在制定实施步骤…" /
                   "正在拆分子任务…" — instead of the generic "Claude 正在工作".
@@ -7108,7 +6987,7 @@ export default function RequirementDetail() {
                     {mergeFs.isFullscreen && (
                       <FullscreenButton isFullscreen onClick={mergeFs.exit} variant="floating" />
                     )}
-                    <CodingLines lines={mergeLines} working={merging} />
+                    <JobStreamLog lines={mergeLines} working={merging} />
                     {merging && <div className="coding-line coding-line-tool_call"><IconHourglass size={12} className="icon-mr" />{t('requirements.detail2.mergeRunningHint')}</div>}
                   </div>
                 )}

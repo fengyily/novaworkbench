@@ -116,6 +116,7 @@ func (h *ReviewHandler) ReparseReviewWithAI(w http.ResponseWriter, r *http.Reque
 	}
 
 	job := h.jobs.Create(rv.ProjectID)
+	job.SetType("review_reparse") // Jobs board: type label
 	writeJSON(w, http.StatusOK, map[string]any{"job_id": job.ID, "review_id": rv.ID})
 
 	go h.runAIParse(job, rv)

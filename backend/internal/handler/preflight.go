@@ -68,6 +68,7 @@ func (h *PreflightHandler) Install(w http.ResponseWriter, r *http.Request) {
 	// concern in practice). The id is returned immediately and the work
 	// runs in a goroutine, identical to wizardH.StartCoding.
 	job := h.jobs.Create("preflight-" + body.Key)
+	job.SetType("preflight") // Jobs board: type label
 	writeJSON(w, 200, map[string]string{"job_id": job.ID})
 
 	go h.runInstall(job, body.Key)

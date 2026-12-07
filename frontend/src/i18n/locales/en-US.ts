@@ -19,6 +19,7 @@ import settings from './modules/settings.en';
 import components from './modules/components.en';
 import { claudeDoc } from './modules/claudeDoc.en';
 import { crossRequirements } from './modules/crossRequirements.en';
+import jobs from './modules/jobs.en';
 
 const enUS = {
   common,
@@ -39,6 +40,7 @@ const enUS = {
   settings,
   claudeDoc,
   crossRequirements,
+  jobs,
 
   components,
 };

@@ -387,6 +387,7 @@ func (h *ReviewHandler) StartReview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	job := h.jobs.Create(id)
+	job.SetType("review") // Jobs board: type label
 	writeJSON(w, http.StatusOK, map[string]string{"job_id": job.ID})
 
 	go h.runReviewSession(job, rv, project)
@@ -557,6 +558,7 @@ func (h *ReviewHandler) StartReviewSession(w http.ResponseWriter, r *http.Reques
 	}
 
 	job := h.jobs.Create(rv.ProjectID)
+	job.SetType("review") // Jobs board: type label
 	writeJSON(w, http.StatusOK, map[string]string{"job_id": job.ID, "review_id": rv.ID})
 
 	go h.runReviewSession(job, rv, project)
