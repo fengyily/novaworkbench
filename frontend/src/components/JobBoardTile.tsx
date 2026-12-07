@@ -7,6 +7,7 @@ import { jobOwnerLabelKeys, jobTypeLabelKeys } from '../utils/jobsLabels';
 import { formatDuration, useTick } from '../utils/phaseGroups';
 import type { LogLine } from '../utils/logLines';
 import type { JobBoardCard } from '../api/client';
+import { DefaultModelLabel } from '../api/client';
 
 // JobBoardTile — one job's card on the Jobs board.
 //
@@ -129,7 +130,19 @@ export default function JobBoardTile({
         )}
         <span className="jobs-tile-spacer" />
         <span className="jobs-tile-time">{formatDuration(elapsed)}</span>
-        {card.model && <span className="jobs-tile-model">{card.model}</span>}
+        {/* Model + reasoning-effort are ALWAYS rendered: a tile that omits
+            them reads as "this job has no model", which is never true — an
+            unpinned run still uses the CLI's default. The fallbacks keep the
+            chips present instead of leaving a blank gap. */}
+        <span className="jobs-tile-model" title={t('jobs.tile.model')}>
+          {card.model || DefaultModelLabel}
+        </span>
+        <span
+          className={`jobs-tile-effort${card.effort ? '' : ' is-unset'}`}
+          title={t('jobs.tile.effort')}
+        >
+          {card.effort || t('jobs.tile.effortUnset')}
+        </span>
         <button
           type="button"
           className="jobs-tile-btn"

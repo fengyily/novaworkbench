@@ -28,6 +28,7 @@ type JobBoardCard struct {
 	Type       string `json:"type"`
 	Status     string `json:"status"`
 	Model      string `json:"model"`
+	Effort     string `json:"effort"`
 	ErrorKind  string `json:"error_kind,omitempty"`
 	Title      string `json:"title"`
 	OwnerKind  string `json:"owner_kind"`
@@ -206,6 +207,7 @@ func (s *JobBoardService) Describe(summaries []store.JobSummary) ([]JobBoardCard
 			Type:       sum.Type,
 			Status:     string(sum.Status),
 			Model:      sum.Model,
+			Effort:     sum.Effort,
 			ErrorKind:  sum.ErrorKind,
 			OwnerID:    sum.OwnerID,
 			StartedAt:  sum.StartedAt,

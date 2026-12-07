@@ -735,6 +735,9 @@ func (h *WizardHandler) runRemoteCoding(in *remoteCodingInput) claudeStreamOutco
 		in.job.SetSecrets(secretVals)
 	}
 	runBody := workerRunRequest(opts, envPairs, srv)
+	// No local argv on this path — stamp the resolved opts so the board tile
+	// shows the model + effort tier this remote run actually uses.
+	stampRunFromOpts(in.job, opts)
 
 	// Step 5: POST to nova-agent-worker via SSH direct-tcpip channel. The
 	// HTTPTransport opens one channel per request through the existing SSH
@@ -1155,6 +1158,8 @@ func (h *WizardHandler) prepareRemoteAgentRun(in *remoteRunInput) (claudeStreamO
 		envPairs = h.llm.BuildRemoteEnvPairsWithConfig(opts.Model, in.claudeConfigID)
 	}
 	runBody := workerRunRequest(opts, envPairs, srv)
+	// No local argv on this path — stamp the resolved opts (see job_run_stamp.go).
+	stampRunFromOpts(in.job, opts)
 
 	// Step 5: POST to nova-agent-worker via SSH direct-tcpip channel.
 	in.job.Append(store.LogLine{Type: "phase", Content: "🤖 Agent 服务器开始执行（nova-agent-worker）..."})

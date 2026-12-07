@@ -4586,6 +4586,8 @@ export interface JobBoardCard {
   type: string;
   status: string;
   model: string;
+  /** Reasoning-effort tier the run used (low|medium|high|xhigh|max); "" = none pinned. */
+  effort: string;
   error_kind?: string;
   title: string;
   /** sub_task | requirement | cross_requirement | project | agent_server | preflight | unknown */

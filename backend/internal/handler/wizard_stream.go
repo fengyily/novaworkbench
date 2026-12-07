@@ -1181,6 +1181,9 @@ func runClaudeStream(sink streamSink, cmd *exec.Cmd, scope string, uctx *usageCt
 		}
 	}
 	runStart := time.Now()
+	// Record what this run actually launches with, read back out of the argv
+	// we just built — see job_run_stamp.go for why this is centralised here.
+	stampRunFromArgs(jobOf(sink), cmd.Args)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return claudeStreamOutcome{errMsg: "启动 Claude 失败: " + err.Error()}

@@ -233,6 +233,19 @@
   color: #64748b;
   white-space: nowrap;
 }
+/* Reasoning-effort tier — a bordered chip so it reads as a setting rather
+   than as another piece of metadata. The tier itself is the CLI's own
+   literal (low / medium / high / xhigh / max) and is deliberately not
+   translated. */
+.jobs-tile-effort {
+  font-size: 11px;
+  color: #cbd5e1;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+.jobs-tile-effort.is-unset { color: #64748b; }
 .jobs-tile-btn {
   border: 1px solid #334155;
   background: transparent;

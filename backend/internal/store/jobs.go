@@ -46,6 +46,13 @@ type Job struct {
 	// GetJob + the job_done SSE frame can surface it without a DB round-trip
 	// while the job is still in the in-memory ring buffer.
 	Model string `json:"model"`
+	// Effort is the reasoning-effort tier the claude CLI ran with
+	// (low|medium|high|xhigh|max). Same rationale as Model: it is recorded on
+	// the job so the Jobs board can show what a run actually used without a
+	// DB round-trip while the job is still in the in-memory ring buffer.
+	// Empty means "no tier was pinned" (the master switch is off, the CLI
+	// does not understand --effort, or the job never spawned claude).
+	Effort string `json:"effort,omitempty"`
 	// Type is a free-form label set by the wizard handler right after Create
 	// (e.g. "analyst_chat" | "architect_design" | "apply_doc" |
 	// "start_coding" | "adjust_coding" | "continue_coding"). Survives in
@@ -149,6 +156,14 @@ func (j *Job) SetGroupKiller(fn func(pgid int)) {
 func (j *Job) SetModel(model string) {
 	j.mu.Lock()
 	j.Model = model
+	j.mu.Unlock()
+}
+
+// SetEffort records the reasoning-effort tier on the job. Mirrors SetModel;
+// an empty tier clears it (the run pinned nothing).
+func (j *Job) SetEffort(effort string) {
+	j.mu.Lock()
+	j.Effort = effort
 	j.mu.Unlock()
 }
 
@@ -426,6 +441,7 @@ type JobSummary struct {
 	Type       string    `json:"type"`
 	Status     JobStatus `json:"status"`
 	Model      string    `json:"model"`
+	Effort     string    `json:"effort,omitempty"`
 	ErrorKind  string    `json:"error_kind,omitempty"`
 	StartedAt  int64     `json:"started_at"`
 	FinishedAt int64     `json:"finished_at"`
@@ -453,6 +469,7 @@ func (j *Job) summaryLocked() JobSummary {
 		Type:       j.Type,
 		Status:     j.Status,
 		Model:      j.Model,
+		Effort:     j.Effort,
 		ErrorKind:  j.ErrorKind,
 		StartedAt:  j.StartedAt.UnixMilli(),
 		FinishedAt: finished,
