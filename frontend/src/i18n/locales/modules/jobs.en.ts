@@ -15,6 +15,8 @@ export const jobs = {
     layoutEven: 'Even grid',
     pauseAll: 'Pause all auto-scroll',
     resumeAll: 'Resume all auto-scroll',
+    fullscreen: 'Fullscreen board',
+    exitFullscreen: 'Exit fullscreen',
   },
   tile: {
     maximize: 'Maximize',

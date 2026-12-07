@@ -15,6 +15,27 @@
   min-height: 360px;
 }
 
+/* ── whole-board fullscreen ──────────────────────────────────────────── */
+/* The board leaves the app chrome (header / sidebar / footer) and covers the
+   entire window. `position: fixed` escapes the app layout (no ancestor sets a
+   transform / filter / contain), and the Fullscreen API on top of it removes
+   the browser's own bars — see the request in JobsBoard.tsx. */
+.jobs-board.is-board-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 12px 16px;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+.jobs-board.is-board-fullscreen .jobs-chip-fs {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 /* ── toolbar ─────────────────────────────────────────────────────────── */
 .jobs-board-toolbar {
   display: flex;

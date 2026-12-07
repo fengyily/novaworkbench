@@ -27,6 +27,12 @@ import './JobsBoard.css';
 //   2. the portal host also asks the Fullscreen API, which hides the browser
 //      chrome and the OS bars. The API is best-effort: when it is unavailable
 //      or rejected the CSS layer alone still covers the whole viewport.
+//
+// The toolbar additionally has a WHOLE-BOARD fullscreen ("全屏看板"): the board
+// itself goes fixed over the app header / sidebar / footer, so the grid owns
+// the entire window. The two layers compose — a tile can still be maximized
+// from a fullscreen board, and the tile portal targets the board element so it
+// stays painted while the board is the fullscreen element.
 
 /** One job as the board knows it: card + its (possibly truncated) log. */
 interface BoardJob {
@@ -52,6 +58,16 @@ export default function JobsBoard() {
   const [maximized, setMaximized] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const [finishedOpen, setFinishedOpen] = useState(false);
+  // Whole-board fullscreen: the board leaves the app chrome (header, sidebar,
+  // footer) and covers the entire window.
+  const [boardFullscreen, setBoardFullscreen] = useState(false);
+  // The board element doubles as the portal container for the maximized tile:
+  // inside a native fullscreen only descendants of the fullscreen element are
+  // painted, so a tile portaled to <body> would vanish while the board itself
+  // is fullscreen.
+  const [boardEl, setBoardEl] = useState<HTMLDivElement | null>(null);
+  const boardRef = useRef<HTMLDivElement | null>(null);
+  const prevFsEl = useRef<Element | null>(null);
 
   // ── the single multiplexed stream ────────────────────────────────────────
   useEffect(() => {
@@ -199,6 +215,11 @@ export default function JobsBoard() {
   // ── native fullscreen layer ──────────────────────────────────────────────
   const hostRef = useRef<HTMLDivElement | null>(null);
 
+  const setBoardNode = useCallback((el: HTMLDivElement | null) => {
+    boardRef.current = el;
+    setBoardEl(el);
+  }, []);
+
   // useLayoutEffect (not useEffect) so the request still runs inside the click's
   // user activation — a deferred effect can fall outside it and be rejected.
   useLayoutEffect(() => {
@@ -213,11 +234,50 @@ export default function JobsBoard() {
     }
   }, [maximized]);
 
+  // Same trick for the whole board: the CSS class alone already hides the app
+  // chrome, the API additionally removes the browser's own bars.
+  useLayoutEffect(() => {
+    const el = boardRef.current;
+    if (!boardFullscreen || !el) return;
+    if (document.fullscreenElement === el) return;
+    try {
+      const p = el.requestFullscreen?.() as Promise<void> | undefined;
+      void p?.catch(() => { /* CSS layer still covers the window */ });
+    } catch {
+      /* same fallback */
+    }
+  }, [boardFullscreen]);
+
+  const exitBoardFullscreen = useCallback(() => {
+    if (document.fullscreenElement === boardRef.current) {
+      void document.exitFullscreen?.()?.catch(() => {});
+    }
+    setBoardFullscreen(false);
+  }, []);
+
+  const toggleBoardFullscreen = useCallback(() => {
+    if (boardFullscreen) {
+      exitBoardFullscreen();
+      return;
+    }
+    // A tile must not stay fullscreen on top of a fullscreen board.
+    setMaximized(null);
+    setBoardFullscreen(true);
+  }, [boardFullscreen, exitBoardFullscreen]);
+
   // Esc in native fullscreen is consumed by the browser: it exits fullscreen
-  // and fires this event, so the board has to restore itself from here.
+  // and fires this event, so the board has to restore itself from here. The
+  // previous element is tracked because a tile maximize also leaves (and
+  // re-enters) fullscreen — only the element that actually went away may
+  // clear its own state.
   useEffect(() => {
     const onFsChange = () => {
-      if (!document.fullscreenElement) setMaximized(null);
+      const cur = document.fullscreenElement;
+      const prev = prevFsEl.current;
+      prevFsEl.current = cur;
+      if (cur) return;
+      if (!prev || prev === hostRef.current) setMaximized(null);
+      if (prev === boardRef.current) setBoardFullscreen(false);
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
@@ -231,7 +291,8 @@ export default function JobsBoard() {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (e.key === 'Escape') {
-        restore();
+        if (maximized) restore();
+        else if (boardFullscreen) exitBoardFullscreen();
         return;
       }
       if (e.key >= '1' && e.key <= '9') {
@@ -247,12 +308,15 @@ export default function JobsBoard() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [visible, focused, toggleMaximize, restore]);
+  }, [visible, focused, toggleMaximize, restore, maximized, boardFullscreen, exitBoardFullscreen]);
 
   const reconnecting = status === 'lost';
 
   return (
-    <div className="jobs-board">
+    <div
+      className={`jobs-board${boardFullscreen ? ' is-board-fullscreen' : ''}`}
+      ref={setBoardNode}
+    >
       <div className="jobs-board-toolbar">
         <h1 className="jobs-board-title">{t('jobs.title')}</h1>
         <span className="jobs-board-count">{t('jobs.toolbar.running', { count: visible.length })}</span>
@@ -302,6 +366,18 @@ export default function JobsBoard() {
           onClick={() => setPausedAll((v) => !v)}
         >
           {pausedAll ? t('jobs.toolbar.resumeAll') : t('jobs.toolbar.pauseAll')}
+        </button>
+
+        {/* Whole-board fullscreen: drops the app header / sidebar / footer so
+            the tiles own the entire window. Esc (or this button) brings the
+            chrome back. */}
+        <button
+          type="button"
+          className={`jobs-chip jobs-chip-fs${boardFullscreen ? ' is-active' : ''}`}
+          onClick={toggleBoardFullscreen}
+          title={boardFullscreen ? t('jobs.toolbar.exitFullscreen') : t('jobs.toolbar.fullscreen')}
+        >
+          {boardFullscreen ? t('jobs.toolbar.exitFullscreen') : t('jobs.toolbar.fullscreen')}
         </button>
 
         {reconnecting && <span className="jobs-board-note is-warn">{t('jobs.tile.reconnecting')}</span>}
@@ -354,8 +430,11 @@ export default function JobsBoard() {
         </div>
       )}
 
-      {/* The maximized tile is portaled to <body> — see the header comment. */}
-      {maximizedJob && createPortal(
+      {/* The maximized tile is portaled out of the grid — see the header
+          comment. The container is the board element itself, NOT <body>: while
+          the board is in native fullscreen only its descendants are painted,
+          so a tile portaled to <body> would disappear. */}
+      {maximizedJob && boardEl && createPortal(
         <div className="jobs-tile-fs-host" ref={hostRef}>
           <JobBoardTile
             card={maximizedJob.card}
@@ -369,7 +448,7 @@ export default function JobsBoard() {
             onToggleMaximize={() => toggleMaximize(maximizedJob.card.job_id)}
           />
         </div>,
-        document.body,
+        boardEl,
       )}
 
       {finished.length > 0 && (

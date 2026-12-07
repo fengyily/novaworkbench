@@ -15,6 +15,8 @@ export const jobs = {
     layoutEven: '均分网格',
     pauseAll: '暂停全部自动滚动',
     resumeAll: '恢复全部自动滚动',
+    fullscreen: '全屏看板',
+    exitFullscreen: '退出全屏',
   },
   tile: {
     maximize: '最大化',
