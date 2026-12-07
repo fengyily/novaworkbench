@@ -19,6 +19,8 @@ export const jobs = {
   tile: {
     maximize: 'Maximize',
     restore: 'Restore',
+    exitFullscreen: 'Exit fullscreen',
+    maximizedPlaceholder: 'Fullscreen — click to restore',
     openSource: 'Open source',
     copyLog: 'Copy log',
     copied: 'Copied',

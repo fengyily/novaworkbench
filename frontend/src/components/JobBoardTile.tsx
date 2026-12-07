@@ -103,11 +103,14 @@ export default function JobBoardTile({
       onClick={onFocus}
     >
       {/* The header is the maximize affordance — the body must stay
-          scrollable, so clicking the log itself does NOT maximize. */}
+          scrollable, so clicking the log itself does NOT maximize. Once
+          fullscreen the header is inert: leaving is an explicit action
+          (the button, Esc, or the grid placeholder) so a stray click while
+          reading the log cannot drop the tile out of fullscreen. */}
       <header
         className="jobs-tile-head"
-        onClick={onToggleMaximize}
-        title={maximized ? t('jobs.tile.restore') : t('jobs.tile.maximize')}
+        onClick={maximized ? undefined : onToggleMaximize}
+        title={maximized ? t('jobs.tile.exitFullscreen') : t('jobs.tile.maximize')}
       >
         {/* Running reuses the shared amber breathing dot (.ai-pulse-dot.is-work);
             terminal states get a plain colored dot from JobsBoard.css. */}
@@ -131,9 +134,9 @@ export default function JobBoardTile({
           type="button"
           className="jobs-tile-btn"
           onClick={(e) => { e.stopPropagation(); onToggleMaximize(); }}
-          title={maximized ? t('jobs.tile.restore') : t('jobs.tile.maximize')}
+          title={maximized ? t('jobs.tile.exitFullscreen') : t('jobs.tile.maximize')}
         >
-          {maximized ? t('jobs.tile.restore') : t('jobs.tile.maximize')}
+          {maximized ? t('jobs.tile.exitFullscreen') : t('jobs.tile.maximize')}
         </button>
         <button
           type="button"

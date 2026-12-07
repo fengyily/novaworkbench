@@ -19,6 +19,8 @@ export const jobs = {
   tile: {
     maximize: '最大化',
     restore: '还原',
+    exitFullscreen: '退出全屏',
+    maximizedPlaceholder: '已全屏显示 · 点击还原',
     openSource: '跳转到来源',
     copyLog: '复制日志',
     copied: '已复制',

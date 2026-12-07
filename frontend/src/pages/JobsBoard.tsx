@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import JobBoardTile from '../components/JobBoardTile';
@@ -17,6 +18,15 @@ import './JobsBoard.css';
 // log lines of all jobs; tiles are pure renderers of that state. That is why
 // maximizing a tile never interrupts the flow: it only changes which tiles are
 // rendered, not the connection.
+//
+// Maximize is a REAL fullscreen, in two layers:
+//   1. the maximized tile is rendered through a portal into <body>, so no
+//      ancestor (transform / filter / contain / stacking context) can trap it
+//      inside the board's box — the board keeps a placeholder in its place so
+//      the remaining tiles do not reflow;
+//   2. the portal host also asks the Fullscreen API, which hides the browser
+//      chrome and the OS bars. The API is best-effort: when it is unavailable
+//      or rejected the CSS layer alone still covers the whole viewport.
 
 /** One job as the board knows it: card + its (possibly truncated) log. */
 interface BoardJob {
@@ -168,8 +178,52 @@ export default function JobsBoard() {
   const rowChunks = useMemo(() => chunkByRows(visible, rows), [visible, rows]);
 
   const toggleMaximize = useCallback((jobId: string) => {
-    setMaximized((cur) => (cur === jobId ? null : jobId));
+    setMaximized((cur) => {
+      if (cur === jobId) {
+        // Leaving fullscreen: drop the native layer too, otherwise the
+        // browser would keep the (now empty) host element on screen.
+        if (document.fullscreenElement) void document.exitFullscreen?.()?.catch(() => {});
+        return null;
+      }
+      return jobId;
+    });
   }, []);
+
+  // Restore from anywhere (Esc, the toolbar, the placeholder). Identical to
+  // "toggle the maximized tile off", but safe to call when nothing is maximized.
+  const restore = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen?.()?.catch(() => {});
+    setMaximized(null);
+  }, []);
+
+  // ── native fullscreen layer ──────────────────────────────────────────────
+  const hostRef = useRef<HTMLDivElement | null>(null);
+
+  // useLayoutEffect (not useEffect) so the request still runs inside the click's
+  // user activation — a deferred effect can fall outside it and be rejected.
+  useLayoutEffect(() => {
+    const el = hostRef.current;
+    if (!maximized || !el) return;
+    if (document.fullscreenElement === el) return;
+    try {
+      const p = el.requestFullscreen?.() as Promise<void> | undefined;
+      void p?.catch(() => { /* unsupported / blocked — CSS layer still covers the viewport */ });
+    } catch {
+      /* same fallback */
+    }
+  }, [maximized]);
+
+  // Esc in native fullscreen is consumed by the browser: it exits fullscreen
+  // and fires this event, so the board has to restore itself from here.
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) setMaximized(null);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const maximizedJob = maximized ? jobs[maximized] : null;
 
   // ── keyboard: Esc restores, 1..9 focuses a tile, f maximizes it ───────────
   useEffect(() => {
@@ -177,7 +231,7 @@ export default function JobsBoard() {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (e.key === 'Escape') {
-        setMaximized(null);
+        restore();
         return;
       }
       if (e.key >= '1' && e.key <= '9') {
@@ -193,7 +247,7 @@ export default function JobsBoard() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [visible, focused, toggleMaximize]);
+  }, [visible, focused, toggleMaximize, restore]);
 
   const reconnecting = status === 'lost';
 
@@ -265,23 +319,57 @@ export default function JobsBoard() {
             <div className="jobs-board-row" key={i}>
               {chunk.map((job) => (
                 <div className="jobs-board-tile" key={job.card.job_id}>
-                  <JobBoardTile
-                    card={job.card}
-                    lines={job.lines}
-                    truncated={job.truncated}
-                    dropped={job.dropped}
-                    reconnecting={reconnecting}
-                    maximized={maximized === job.card.job_id}
-                    pausedAll={pausedAll}
-                    focused={focused === job.card.job_id}
-                    onToggleMaximize={() => toggleMaximize(job.card.job_id)}
-                    onFocus={() => setFocused(job.card.job_id)}
-                  />
+                  {maximized === job.card.job_id ? (
+                    /* The tile itself lives in the portal below; keeping a
+                       placeholder here stops the remaining tiles from
+                       reflowing while one job is fullscreen. */
+                    <button
+                      type="button"
+                      className="jobs-tile-placeholder"
+                      onClick={() => toggleMaximize(job.card.job_id)}
+                      title={t('jobs.tile.restore')}
+                    >
+                      <span className="ai-pulse-dot jobs-tile-dot is-work" />
+                      <span className="jobs-tile-title">{job.card.title}</span>
+                      <span className="jobs-tile-placeholder-note">{t('jobs.tile.maximizedPlaceholder')}</span>
+                    </button>
+                  ) : (
+                    <JobBoardTile
+                      card={job.card}
+                      lines={job.lines}
+                      truncated={job.truncated}
+                      dropped={job.dropped}
+                      reconnecting={reconnecting}
+                      maximized={false}
+                      pausedAll={pausedAll}
+                      focused={focused === job.card.job_id}
+                      onToggleMaximize={() => toggleMaximize(job.card.job_id)}
+                      onFocus={() => setFocused(job.card.job_id)}
+                    />
+                  )}
                 </div>
               ))}
             </div>
           ))}
         </div>
+      )}
+
+      {/* The maximized tile is portaled to <body> — see the header comment. */}
+      {maximizedJob && createPortal(
+        <div className="jobs-tile-fs-host" ref={hostRef}>
+          <JobBoardTile
+            card={maximizedJob.card}
+            lines={maximizedJob.lines}
+            truncated={maximizedJob.truncated}
+            dropped={maximizedJob.dropped}
+            reconnecting={reconnecting}
+            maximized
+            pausedAll={pausedAll}
+            focused
+            onToggleMaximize={() => toggleMaximize(maximizedJob.card.job_id)}
+          />
+        </div>,
+        document.body,
       )}
 
       {finished.length > 0 && (
