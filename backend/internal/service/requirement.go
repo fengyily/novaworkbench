@@ -267,7 +267,7 @@ func (s *RequirementService) List(projectID string, status string, priority stri
 			// covers the requirement_id lookup by its leftmost column, so the
 			// count is an index scan per row. No `?` placeholder inside the
 			// sub-select → it survives db.Rebind unchanged on every dialect.
-			"(SELECT COUNT(1) FROM requirement_qa_turns q WHERE q.requirement_id = r.id) AS qa_turn_count"+
+			"(SELECT COUNT(1) FROM requirement_qa_turns q WHERE q.requirement_id = r.id) AS qa_turn_count,r.design_direct_execute"+
 			" FROM requirements r LEFT JOIN agent_servers ags ON ags.id = r.agent_server_id LEFT JOIN agent_servers dags ON dags.id = r.design_agent_server_id"+
 			" "+where+" "+orderBy,
 		args...)
@@ -291,7 +291,7 @@ func (s *RequirementService) List(projectID string, status string, priority stri
 			&r.CreatedAt, &r.UpdatedAt, &r.CompletedAt, &r.AnalysisStartedAt, &r.AnalysisEndedAt,
 			&r.Tags, &r.Marks, &r.ClosedAt, &r.ClosedReason, &r.SourcePlatform, &r.SourceExternalID, &r.SourceURL, &r.SourceState, &r.SourceData, &r.SourceReviewID,
 			&r.SessionServerID,
-			&r.DevEndedAt, &r.ChildCount, &r.QATurnCount); err != nil {
+			&r.DevEndedAt, &r.ChildCount, &r.QATurnCount, &r.DesignDirectExecute); err != nil {
 			return nil, err
 		}
 		items = append(items, r)
@@ -482,7 +482,7 @@ func (s *RequirementService) Get(id string) (*model.Requirement, error) {
 	// created_at / updated_at — unqualified references would be ambiguous on
 	// MySQL/Postgres.
 	err := s.db.QueryRow(
-		"SELECT r.id,r.project_id,r.title,r.description,r.status,r.priority,r.kind,r.acceptance_criteria,r.design_docs,r.conversation_ids,r.assigned_to,r.created_by,r.source_requirement_id,r.parent_id,r.split_batch_id,r.dev_delegated,r.split_order,r.split_generation,r.cross_requirement_id,r.analysis_session_id,r.design_session_id,r.design_revision_no,r.design_job_id,r.analysis_job_id,r.apply_job_id,r.coding_job_id,r.last_coding_job_id,r.coding_session_id,r.skip_analysis,r.skip_design,r.branch_name,r.worktree_path,r.analyst_model,r.architect_model,r.developer_model,r.reviewer_model,r.architect_config_id,r.developer_config_id,r.agent_server_id,COALESCE(ags.name,''),r.design_agent_server_id,COALESCE(dags.name,''),r.design_base_sha,r.base_branch,r.base_branch_source,r.analyst_context_summary,r.analyst_compressed_at,r.design_context_summary,r.design_compressed_at,r.coding_context_summary,r.coding_compressed_at,r.usage_snapshots,r.coding_plan,r.coding_step_plan,r.coding_phase,r.dev_source,r.dev_mode,r.sync_mode,r.auto_push,r.auto_commit,r.auto_push_remote,r.auto_create_pr,r.no_branch,r.created_at,r.updated_at,r.completed_at,r.analysis_started_at,r.analysis_ended_at,r.tags,r.marks,r.closed_at,r.closed_reason,r.wiki_docs,r.wiki_session_id,r.wiki_job_id,r.source_platform,r.source_external_id,r.source_url,r.source_state,r.source_data,r.source_review_id,r.session_server_id,r.analyst_effort,r.architect_effort,r.developer_effort"+
+		"SELECT r.id,r.project_id,r.title,r.description,r.status,r.priority,r.kind,r.acceptance_criteria,r.design_docs,r.conversation_ids,r.assigned_to,r.created_by,r.source_requirement_id,r.parent_id,r.split_batch_id,r.dev_delegated,r.split_order,r.split_generation,r.cross_requirement_id,r.analysis_session_id,r.design_session_id,r.design_revision_no,r.design_job_id,r.analysis_job_id,r.apply_job_id,r.coding_job_id,r.last_coding_job_id,r.coding_session_id,r.skip_analysis,r.skip_design,r.branch_name,r.worktree_path,r.analyst_model,r.architect_model,r.developer_model,r.reviewer_model,r.architect_config_id,r.developer_config_id,r.agent_server_id,COALESCE(ags.name,''),r.design_agent_server_id,COALESCE(dags.name,''),r.design_base_sha,r.base_branch,r.base_branch_source,r.analyst_context_summary,r.analyst_compressed_at,r.design_context_summary,r.design_compressed_at,r.coding_context_summary,r.coding_compressed_at,r.usage_snapshots,r.coding_plan,r.coding_step_plan,r.coding_phase,r.dev_source,r.dev_mode,r.sync_mode,r.auto_push,r.auto_commit,r.auto_push_remote,r.auto_create_pr,r.no_branch,r.created_at,r.updated_at,r.completed_at,r.analysis_started_at,r.analysis_ended_at,r.tags,r.marks,r.closed_at,r.closed_reason,r.wiki_docs,r.wiki_session_id,r.wiki_job_id,r.source_platform,r.source_external_id,r.source_url,r.source_state,r.source_data,r.source_review_id,r.session_server_id,r.analyst_effort,r.architect_effort,r.developer_effort,r.design_direct_execute"+
 			" FROM requirements r LEFT JOIN agent_servers ags ON ags.id = r.agent_server_id LEFT JOIN agent_servers dags ON dags.id = r.design_agent_server_id"+
 			" WHERE r.id = ?", id).
 		Scan(&r.ID, &r.ProjectID, &r.Title, &r.Description, &r.Status, &r.Priority, &r.Kind,
@@ -504,7 +504,11 @@ func (s *RequirementService) Get(id string) (*model.Requirement, error) {
 			// silently mis-assign fields (e.g. architect_model would be read
 			// as analyst_model) — a bug that compiles, passes a smoke test
 			// and is nearly impossible to spot by eye.
-			&r.AnalystEffort, &r.ArchitectEffort, &r.DeveloperEffort)
+			&r.AnalystEffort, &r.ArchitectEffort, &r.DeveloperEffort,
+			// Appended at the very END for the same reason the effort columns
+			// are: inserting a column mid-list silently mis-assigns every
+			// following field and still compiles.
+			&r.DesignDirectExecute)
 	if err == sql.ErrNoRows {
 		return nil, ErrRequirementNotFound
 	}
@@ -1449,6 +1453,24 @@ func (s *RequirementService) UpdateDesignAgentServer(id, serverID string) error 
 	_, err := s.db.Exec(
 		"UPDATE requirements SET design_agent_server_id = ?, updated_at = ? WHERE id = ?",
 		serverID, time.Now(), id)
+	return err
+}
+
+// UpdateDesignDirectExecute persists the 「设计者上下文」 toggle as
+// requirements.design_direct_execute (1 = 直接执行并出报告, 0 = 架构师 plan 方案).
+//
+// Written at the START of every design run from the request's skip_role_context
+// value, so the mode survives a page refresh, drives the scheduler path
+// (RunScheduledDesign reads it back) and lets the UI label the design_docs
+// block as an execution report rather than a plan.
+func (s *RequirementService) UpdateDesignDirectExecute(id string, direct bool) error {
+	v := 0
+	if direct {
+		v = 1
+	}
+	_, err := s.db.Exec(
+		"UPDATE requirements SET design_direct_execute = ?, updated_at = ? WHERE id = ?",
+		v, time.Now(), id)
 	return err
 }
 

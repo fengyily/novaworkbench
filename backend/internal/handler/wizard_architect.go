@@ -144,6 +144,21 @@ type designRunParams struct {
 	// 方案设计改由「需求描述 + 附件清单」+ claude CLI 自带上下文驱动。
 	// 注意：这只摘掉 persona，模型 / claude_config 的解析仍走 roleConfig。
 	SkipRoleContext bool
+	// DirectExecute — 「直接执行并出报告」模式，由 SkipRoleContext 派生
+	// （同一个开关：关闭态不再是「无 persona 的方案」，而是「不套角色、不进
+	// plan 模式，Claude 直接动手并把最终消息作为报告」）。
+	//
+	// 它比 SkipRoleContext 多承担三件事，因为 persona 只是角色指令的第一条
+	// 来源 —— 任务提示词里的硬编码措辞和 CLI 的 plan-mode 内建 system prompt
+	// 是另外两条（见 req_69bf9e3fc3b6c0bb）：
+	//   1. prepareDesignWorkspace 换用 direct 提示词分支（无架构师角色 / 无
+	//      plan 契约 / 无项目上下文 / 无 ArchitectBlock）；
+	//   2. execArchitectDesign 退出 plan 模式并禁写工具；
+	//   3. finalizeArchitectRun 只取 finalResult，不取 planContent。
+	//
+	// 单独一个字段（而不是到处重新读 SkipRoleContext）是为了让「模式」在
+	// exec / finalize 里显式可见，且未来若拆成三档开关时只改派生点。
+	DirectExecute bool
 	// AttachManifest — 需求附件清单（## 📎 已附加文件）。
 	// 勾选态：拼在 persona 之后进 system prompt（与今天逐字节一致）。
 	// 关闭态：system prompt 槽空置，清单改挂任务提示词，否则附件失联。
@@ -313,9 +328,10 @@ func (h *WizardHandler) ArchitectDesign(w http.ResponseWriter, r *http.Request) 
 // session file behind on the other host, and a different base branch would
 // re-anchor the worktree under a conversation that explored the old one. A
 // user who wants a different environment should use 重新生成方案. The one
-// exception is skip_role_context: it only shapes the system prompt and cannot
-// affect whether --resume finds the session, so the page's current toggle is
-// honoured.
+// exception used to be skip_role_context, but the toggle now selects a whole
+// run mode (plan vs. direct-execute), so it too comes from the requirement row
+// — a continuation must keep running the round that was interrupted, and the
+// body field is accepted only for wire compatibility with older clients.
 //
 // read_knowledge is intentionally false — the knowledge pre-read is a
 // "before the run starts" choice and re-reading it on every recovery attempt
@@ -325,8 +341,10 @@ func (h *WizardHandler) ArchitectDesign(w http.ResponseWriter, r *http.Request) 
 func (h *WizardHandler) ContinueDesign(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		RequirementID string `json:"requirement_id"`
-		// SkipRoleContext — same inverted switch as ArchitectDesign: true
-		// means "do not attach the architect persona".
+		// SkipRoleContext — accepted for wire compatibility, but IGNORED:
+		// the run mode comes from requirements.design_direct_execute so a
+		// continuation can never flip a plan-mode session into
+		// direct-execute (or back) mid-conversation.
 		SkipRoleContext bool `json:"skip_role_context"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -376,9 +394,16 @@ func (h *WizardHandler) prepareContinueDesign(ctx context.Context, requirementID
 		modelName = ""
 	}
 
+	// The mode comes from the requirement row (design_direct_execute), not
+	// from the request body: a continuation is defined as "keep running the
+	// round that was interrupted", and that round's mode is the persisted
+	// one. The body field is still accepted for wire compatibility with
+	// older clients, but it can no longer flip a plan-mode requirement into
+	// direct-execute (or vice versa) mid-conversation.
+	_ = skipRoleContext
 	p, job, af := h.prepareArchitectDesign(ctx, req.ID, modelName,
 		req.ArchitectConfigID, req.DesignAgentServerID, false,
-		req.SyncMode, req.BaseBranch, false, skipRoleContext)
+		req.SyncMode, req.BaseBranch, false, req.DesignDirectExecute)
 	if af != nil {
 		return nil, nil, af
 	}
@@ -549,10 +574,19 @@ func (h *WizardHandler) RunScheduledDesign(requirementID, model string, readKnow
 	// regenerate is reserved exclusively for the user-driven "重新生成"
 	// HTTP CTA in ArchitectDesign. Schedules treat every dispatch as a
 	// first-run / re-run, never a deliberate re-fork-from-scratch.
-	// skipRoleContext=false: the scheduler has no UI to toggle the
-	// 「设计者上下文」switch on, so it keeps the historical behavior
-	// (architect persona attached).
-	p, job, af := h.prepareArchitectDesign(context.Background(), requirementID, model, "", agentServerID, readKnowledge, syncMode, baseBranch, false, false)
+	//
+	// skipRoleContext comes from the requirement row (design_direct_execute),
+	// not from a hard-coded false: the scheduler has no UI to toggle the
+	// 「设计者上下文」 switch on, but the user already made that choice on the
+	// last design run and a cron dispatch must honour it — otherwise a
+	// requirement the user deliberately set to 「直接执行并出报告」 silently
+	// reverts to producing an architect plan every time the schedule fires.
+	// A row that never ran the stage keeps DEFAULT 0 ⇒ historical behavior.
+	skipRoleContext := false
+	if req, gerr := h.reqSvc.Get(requirementID); gerr == nil && req != nil {
+		skipRoleContext = req.DesignDirectExecute
+	}
+	p, job, af := h.prepareArchitectDesign(context.Background(), requirementID, model, "", agentServerID, readKnowledge, syncMode, baseBranch, false, skipRoleContext)
 	if af != nil {
 		return "", af
 	}
@@ -678,6 +712,25 @@ func (h *WizardHandler) prepareArchitectDesign(ctx context.Context, requirementI
 	if uerr := h.reqSvc.UpdateDesignAgentServer(id, agentServerID); uerr != nil {
 		log.Printf("[architect-design] failed to persist design_agent_server_id for %s: %v", id, uerr)
 	}
+	// 「直接执行并出报告」+ Agent Server is rejected for now (R3 in
+	// req_19687861e14264f4). The mode deliberately leaves plan mode, and the
+	// remote path has no equivalent of the local subTaskSink guard — it parses
+	// NDJSON through parseStreamJSONFromReader, which does not police
+	// destructive Bash commands. Rather than ship a remote variant without
+	// that safety net, fail fast with an actionable message. Local execution
+	// is unaffected.
+	if skipRoleContext && agentServerID != "" {
+		return nil, nil, fail(400, "DIRECT_NOT_ALLOWED_REMOTE",
+			"「直接执行并出报告」模式暂不支持 Agent 服务器（远端缺少破坏性命令守卫），请切换为本地执行或勾选「设计者上下文」。")
+	}
+	// Persist the mode so it survives a refresh, drives the scheduler path and
+	// lets the UI label design_docs as an execution report. Written on every
+	// design entry (HTTP / scheduler / immediate) from the resolved
+	// skipRoleContext value; a caller that omits the field writes 0, which is
+	// the historical architect-plan behavior.
+	if uerr := h.reqSvc.UpdateDesignDirectExecute(id, skipRoleContext); uerr != nil {
+		log.Printf("[architect-design] failed to persist design_direct_execute for %s: %v", id, uerr)
+	}
 	// Stamp sync_mode alongside design_agent_server_id — but only when the
 	// user actually selected an Agent server (local execution never ships
 	// code over SFTP so sync_mode stays untouched). Empty body sync_mode is
@@ -715,6 +768,16 @@ func (h *WizardHandler) prepareArchitectDesign(ctx context.Context, requirementI
 	sourceSID := ""
 	fork := false
 	switch {
+	case skipRoleContext:
+		// 「直接执行并出报告」never resumes or forks: an existing
+		// design_session_id was produced by a plan-mode run, and that
+		// conversation has the CLI's plan-mode instructions baked into its
+		// history. Resuming it would re-inject the exact instruction this
+		// mode exists to switch off (req_69bf9e3fc3b6c0bb), so the run always
+		// starts a FRESH session seeded with the direct-execute prompt.
+		//
+		// This also means the run does not need an analyst session to exist
+		// — the prompt carries the title + description itself.
 	case req.DesignSessionID != "" && !regenerate:
 		sourceSID = req.DesignSessionID
 	case req.AnalysisSessionID != "":
@@ -726,7 +789,7 @@ func (h *WizardHandler) prepareArchitectDesign(ctx context.Context, requirementI
 	// (no --resume/--fork-session) seeded only with the requirement title/
 	// description + collectProjectContext. This bypasses the analyst stage.
 	skipAnalysis := req.SkipAnalysis
-	if sourceSID == "" && !skipAnalysis {
+	if sourceSID == "" && !skipAnalysis && !skipRoleContext {
 		return nil, nil, fail(400, "NO_SESSION", "尚未找到需求分析会话，请先完成「需求分析」再生成技术方案。")
 	}
 
@@ -965,6 +1028,7 @@ func (h *WizardHandler) prepareArchitectDesign(ctx context.Context, requirementI
 		Prompt:          "",
 		SystemPrompt:    systemPrompt,
 		SkipRoleContext: skipRoleContext,
+		DirectExecute:   skipRoleContext,
 		AttachManifest:  manifest,
 		DirsManifest:    dirsManifest,
 		AddDirs:         addDirs,
@@ -1238,7 +1302,28 @@ func (h *WizardHandler) prepareDesignWorkspace(p *designRunParams, job *store.Jo
 		"现在切换到「架构师」角色。基于我们刚才完成的需求分析对话，" +
 		"请阅读项目相关源文件核实技术细节，制定具体可执行的技术实现方案（plan）。" +
 		"方案应涵盖：整体实现思路、需要新增或修改的文件、数据模型/数据库变更、实现风险及应对。"
-	if p.Continue {
+	if p.DirectExecute {
+		// 「直接执行并出报告」branch — deliberately placed FIRST so none of
+		// the three role-instruction sources can leak in:
+		//   * the hard-coded 「架构师」 role wording above,
+		//   * collectProjectContext's docBlock + treeSummary (project context),
+		//   * the ClaudeDoc / ParentBlock / CrossBlock / ReferencedBlock
+		//     appendices and promptpkg.ArchitectBlock below (all of which are
+		//     plan contracts).
+		// The requirement title + description are always spelled out because
+		// the run never resumes a conversation that could carry them.
+		prompt = "## 需求标题\n" + p.Req.Title + "\n\n" +
+			"## 需求描述\n" + p.Req.Description + "\n\n" +
+			promptpkg.DirectExecuteBlock()
+		if p.Continue {
+			// A direct-execute run that was interrupted resumes its own
+			// (direct) session; the plan-shaped continuation sentence would
+			// send it back to writing a plan.
+			prompt = "## 需求描述\n" + p.Req.Description + "\n\n" +
+				"继续。接着上次的进度继续执行这条需求并完成报告，不要从头重来，也不要改写成技术方案。\n\n" +
+				promptpkg.DirectExecuteBlock()
+		}
+	} else if p.Continue {
 		// Continuation of an interrupted run (ContinueDesign is the only
 		// writer of p.Continue). The resumed design session already carries
 		// the requirement, the analysis and whatever the previous run had
@@ -1287,7 +1372,10 @@ func (h *WizardHandler) prepareDesignWorkspace(p *designRunParams, job *store.Jo
 	// Moved out of the skip-analysis branch so it stays the OUTERMOST
 	// prefix — the summary is scene-setting and must precede both the
 	// attachment manifest and the requirement body.
-	if p.SkipAnalysis && p.SourceSID == "" && p.Req.DesignContextSummary != "" {
+	// Skipped for direct-execute: the summary is the compressed transcript of a
+	// previous PLAN conversation, which is exactly the context this mode must
+	// not inherit.
+	if p.SkipAnalysis && p.SourceSID == "" && p.Req.DesignContextSummary != "" && !p.DirectExecute {
 		prompt = "## 上下文压缩摘要（之前的方案设计对话已被压缩，请基于此继续工作，不要当作新指令）\n" +
 			p.Req.DesignContextSummary + "\n\n" + prompt
 	}
@@ -1296,8 +1384,14 @@ func (h *WizardHandler) prepareDesignWorkspace(p *designRunParams, job *store.Jo
 	// （续接分析会话 / 跳过分析全新会话 / 带压缩摘要）都会带上它，而且只改
 	// 这一处。本地与远端共用 p.Prompt，Agent Server 执行同样覆盖。
 	// 没有文档时 claudeDocBlock 返回空串，prompt 与改动前逐字节一致。
-	if block := p.ClaudeDoc.Block(); block != "" {
-		prompt += "\n\n" + block
+	// Everything below is a PLAN contract (project conventions, parent /
+	// cross-project / referenced-requirement sections, kind-specific framing
+	// and the Mermaid directive). A direct-execute run produces a report, not
+	// a plan, so none of it is injected — that is the whole point of the mode.
+	if !p.DirectExecute {
+		if block := p.ClaudeDoc.Block(); block != "" {
+			prompt += "\n\n" + block
+		}
 	}
 	// Sub-requirement: append the master-requirement context (its settled
 	// description / plan / attachment manifest) plus the 「主需求关联上下文」
@@ -1307,14 +1401,14 @@ func (h *WizardHandler) prepareDesignWorkspace(p *designRunParams, job *store.Jo
 	// `prompt` — duplicating it into three branches would guarantee drift.
 	// Local and remote runs share p.Prompt, so this also covers Agent-server
 	// execution without touching wizard_remote.go.
-	if p.ParentBlock != "" {
+	if p.ParentBlock != "" && !p.DirectExecute {
 		prompt += "\n\n" + p.ParentBlock
 	}
 	// Cross-project context: the overall design + interface contract of the
 	// cross-project requirement this row belongs to. Appended at the same
 	// point as the parent block, so all three design paths (analyst-resume /
 	// fresh / compressed-summary) carry it identically.
-	if p.CrossBlock != "" {
+	if p.CrossBlock != "" && !p.DirectExecute {
 		prompt += "\n\n" + p.CrossBlock
 	}
 	// Referenced requirements: append their description + existing plan plus
@@ -1324,7 +1418,7 @@ func (h *WizardHandler) prepareDesignWorkspace(p *designRunParams, job *store.Jo
 	// duplicating it into three branches would guarantee drift. Local and
 	// remote runs share p.Prompt, so this also covers Agent-server execution
 	// without touching wizard_remote.go.
-	if p.ReferencedBlock != "" {
+	if p.ReferencedBlock != "" && !p.DirectExecute {
 		prompt += "\n\n" + p.ReferencedBlock
 	}
 	// Tail: append the kind-specific block (Issue / Idea framing). For an Idea
@@ -1332,7 +1426,7 @@ func (h *WizardHandler) prepareDesignWorkspace(p *designRunParams, job *store.Jo
 	// inject the block defensively so an out-of-band call (e.g. curl, the
 	// wizard page, or a future "重新生成技术方案" path) sees consistent
 	// guidance. For Requirement the block is empty.
-	if block := promptpkg.ArchitectBlock(p.Req.Kind, p.Req); block != "" {
+	if block := promptpkg.ArchitectBlock(p.Req.Kind, p.Req); block != "" && !p.DirectExecute {
 		prompt += "\n\n" + block
 	}
 	p.Prompt = prompt
@@ -1423,6 +1517,24 @@ func (h *WizardHandler) execArchitectDesign(p *designRunParams, job *store.Job, 
 		remotePhase = "📐 Agent 服务器正在续接中断的方案设计会话，继续制定技术方案..."
 		localPhase = "📐 Claude 正在续接中断的方案设计会话，继续制定技术方案..."
 	}
+	if p.DirectExecute {
+		// The user must be able to tell from the log alone which mode ran:
+		// a direct-execute run executes commands against the project, so
+		// "正在 plan 模式下探索代码" would be actively misleading.
+		localPhase = "🛠 Claude 正在直接执行需求并生成报告..."
+		remotePhase = "🛠 Agent 服务器正在直接执行需求并生成报告..."
+	}
+	// Permission mode + denylist. plan mode is what injects the CLI's own
+	// "write a plan to ~/.claude/plans/*.md and ExitPlanMode" system prompt,
+	// which is the third role-instruction source the 「设计者上下文」 toggle
+	// never switched off (req_69bf9e3fc3b6c0bb). Direct-execute runs leave it
+	// and keep the tree read-only through stageDisallowedTools instead.
+	permissionMode := "plan"
+	var disallowedTools []string
+	if p.DirectExecute {
+		permissionMode = stagePermissionMode
+		disallowedTools = stageDisallowedTools
+	}
 
 	var out claudeStreamOutcome
 	if p.AgentServerID != "" && h.agentSvrSvc != nil {
@@ -1457,7 +1569,13 @@ func (h *WizardHandler) execArchitectDesign(p *designRunParams, job *store.Job, 
 				// configured design tier (high) — the two environments
 				// would silently disagree.
 				Effort:         p.Effort,
-				PermissionMode: "plan",
+				PermissionMode: permissionMode,
+				// Direct-execute only. The remote path cannot police
+				// destructive Bash commands the way the local subTaskSink
+				// does, which is why prepareArchitectDesign rejects
+				// direct + Agent server outright — this wiring exists so the
+				// two branches stay symmetric once a remote guard lands.
+				DisallowedTools: disallowedTools,
 				AddDirs:        p.AddDirs,
 				SyncMode:       p.SyncMode,
 				// 「设计者上下文」：把架构师 persona（+ 附件清单）透传给远端
@@ -1502,12 +1620,21 @@ func (h *WizardHandler) execArchitectDesign(p *designRunParams, job *store.Job, 
 			Resume:         sourceSID != "",
 			Fork:           fork,
 			ForkSessionID:  forkSessionID,
-			PermissionMode: "plan",
-			AddDirs:        p.AddDirs,
+			PermissionMode:  permissionMode,
+			DisallowedTools: disallowedTools,
+			AddDirs:         p.AddDirs,
 		}
 		p.ClaudeDoc.ApplyTo(&designOpts)
 		cmd := h.llm.StreamCmd(stage.ctx, designOpts)
-		out = runClaudeStream(jobSink{job}, cmd, "architect-design",
+		// Leaving plan mode also leaves the read-only guarantee plan mode
+		// provided, so a direct-execute run gets the sub-task sink: it
+		// implements streamGuard (work-dir-deleted health check + destructive
+		// Bash veto) and runClaudeStream picks it up by type assertion.
+		var sink streamSink = jobSink{job}
+		if p.DirectExecute {
+			sink = subTaskSink{jobSink: jobSink{job}, workDir: workDir}
+		}
+		out = runClaudeStream(sink, cmd, "architect-design",
 			h.usageCtxForConfig("architect_design", id, req.ProjectID, job.ID, model, "", "", claudeConfigID),
 			nil,
 			stage.hb,
@@ -1667,8 +1794,15 @@ func (h *WizardHandler) finalizeArchitectRun(
 	// parseStreamJSONFromReader does the same). Fall back to the result text
 	// if capture missed it (e.g. a proxy that doesn't emit tool_use blocks
 	// in the assistant event).
+	//
+	// A direct-execute run deliberately reads ONLY out.finalResult. The plan
+	// file capture is a plan-mode artifact; if the model routes around the
+	// Write denylist with a Bash heredoc and materialises ~/.claude/plans/*.md
+	// anyway, persisting it would turn the report back into a plan (R4).
 	planMarkdown := out.planContent
-	if planMarkdown == "" {
+	if p.DirectExecute {
+		planMarkdown = out.finalResult
+	} else if planMarkdown == "" {
 		planMarkdown = out.finalResult
 	}
 	// The run ended with an error (upstream proxy 504, api_error result
@@ -1719,7 +1853,7 @@ func (h *WizardHandler) finalizeArchitectRun(
 	//
 	// Only runs that actually had a parent block reach this path; a top-level
 	// requirement's plan is untouched (ParentBlock == "").
-	if p.ParentBlock != "" && !promptpkg.HasParentContextSection(planMarkdown) {
+	if p.ParentBlock != "" && !p.DirectExecute && !promptpkg.HasParentContextSection(planMarkdown) {
 		job.Append(store.LogLine{Type: "phase", Content: "⚠ 方案未包含「主需求关联上下文」章节，已自动追加附录（主需求：" + parentTitle(p.Parent) + "）"})
 		if fallback := promptpkg.BuildParentContextFallback(p.Parent); fallback != "" {
 			planMarkdown = planMarkdown + "\n\n" + fallback
@@ -1735,7 +1869,7 @@ func (h *WizardHandler) finalizeArchitectRun(
 	//
 	// Deliberately not a re-run: a second claude invocation to "fix" the
 	// omission would double the token cost of a run that mostly succeeded.
-	if p.ReferencedBlock != "" && !promptpkg.HasReferencedContextSection(planMarkdown) {
+	if p.ReferencedBlock != "" && !p.DirectExecute && !promptpkg.HasReferencedContextSection(planMarkdown) {
 		job.Append(store.LogLine{Type: "phase", Content: "⚠ 方案未包含「关联需求上下文」章节，已自动追加附录（" + strconv.Itoa(len(p.ReferencedRefs)) + " 个关联需求）"})
 		if fallback := promptpkg.BuildReferencedContextFallback(p.ReferencedRefs); fallback != "" {
 			planMarkdown = planMarkdown + "\n\n" + fallback
@@ -1787,7 +1921,11 @@ func (h *WizardHandler) finalizeArchitectRun(
 		items, used := evaluateKnowledgeUsage(kbReadTitles, out.toolFiles, planMarkdown)
 		emitKnowledgeResultEvent(job, items, used)
 	}
-	job.Append(store.LogLine{Type: "done", Content: "✅ 技术方案已生成！"})
+	doneMsg := "✅ 技术方案已生成！"
+	if p.DirectExecute {
+		doneMsg = "✅ 执行报告已生成！"
+	}
+	job.Append(store.LogLine{Type: "done", Content: doneMsg})
 	job.Finish(0, store.JobDone)
 	log.Printf("[architect-design] job %s finished for %s", job.ID, id)
 }
