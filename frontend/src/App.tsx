@@ -33,6 +33,7 @@ import ProjectDetail from './pages/ProjectDetail';
 import ProjectIssueMonitor from './pages/ProjectIssueMonitor';
 import SchedulesPage from './pages/SchedulesPage';
 import CrossRequirementsList from './pages/CrossRequirementsList';
+import JobsBoard from './pages/JobsBoard';
 import CrossRequirementDetail from './pages/CrossRequirementDetail';
 
 // RequireAuth gates the authenticated app: while the session is being
@@ -118,6 +119,8 @@ export default function App() {
                 ordering conflict with the routes above. */}
             <Route path="cross-requirements" element={<CrossRequirementsList />} />
             <Route path="cross-requirements/:id" element={<CrossRequirementDetail />} />
+            {/* Jobs board — the live grid of every running job. */}
+            <Route path="jobs" element={<JobsBoard />} />
             <Route path="schedules" element={<SchedulesPage />} />
             <Route path="knowledge" element={<KnowledgePage />} />
             <Route path="chat" element={<Chat />} />

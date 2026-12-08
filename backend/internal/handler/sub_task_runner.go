@@ -811,6 +811,7 @@ func (r *SubTaskRunner) NewPendingSubTask(reqID, title, prompt, modelDisplay, so
 		log.Printf("[sub-task] failed to persist session for %s: %v", st.ID, perr)
 	}
 	job := r.jobs.Create(reqID)
+	job.SetType("sub_task") // Jobs board: type label
 	if perr := r.subTaskSvc.UpdateJobID(st.ID, job.ID); perr != nil {
 		log.Printf("[sub-task] failed to persist job_id for %s: %v", st.ID, perr)
 	}

@@ -725,6 +725,7 @@ func (h *MergeHandler) LocalMerge(w http.ResponseWriter, r *http.Request) {
 	usingWorktree := reqRow.WorktreePath != "" && devDir != dir
 
 	job := h.jobs.Create(reqRow.ID)
+	job.SetType("merge") // Jobs board: type label
 	writeJSON(w, http.StatusOK, map[string]string{"job_id": job.ID})
 
 	go func() {
@@ -887,6 +888,7 @@ func (h *MergeHandler) Continue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	job := h.jobs.Create(reqRow.ID)
+	job.SetType("merge") // Jobs board: type label
 	writeJSON(w, http.StatusOK, map[string]string{"job_id": job.ID})
 
 	go func() {
@@ -949,6 +951,7 @@ func (h *MergeHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	job := h.jobs.Create(reqRow.ID)
+	job.SetType("merge") // Jobs board: type label
 	writeJSON(w, http.StatusOK, map[string]string{"job_id": job.ID})
 
 	systemPrompt, model, claudeConfigID := h.roleConfig("developer")

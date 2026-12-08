@@ -3,6 +3,8 @@ export const nav = {
   dashboard: '仪表盘',
   projects: '项目',
   requirements: '需求',
+  jobs: '任务看板',
+  jobsShort: '看板',
   crossRequirements: '跨项目需求',
   schedules: '定时任务',
   schedulesShort: '定时',
@@ -17,6 +19,7 @@ export const nav = {
   back: '返回',
   footerRunning: '服务运行中',
   section: {
+    jobs: '任务看板',
     requirementDetail: '需求详情',
     requirements: '需求',
     crossRequirements: '跨项目需求',

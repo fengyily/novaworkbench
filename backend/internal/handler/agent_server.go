@@ -159,6 +159,7 @@ func (h *AgentServerHandler) Check(w http.ResponseWriter, r *http.Request) {
 		_ = h.svc.UpdateStatus(a.ID, model.AgentServerStatusChecking, "正在连接并检查环境...")
 	}
 	job := h.jobs.Create(a.ID)
+	job.SetType("agent_server") // Jobs board: type label
 	writeJSON(w, 200, map[string]string{"job_id": job.ID})
 	go h.runCheck(job, a.ID)
 }
@@ -443,6 +444,7 @@ func (h *AgentServerHandler) Cleanup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	job := h.jobs.Create(a.ID)
+	job.SetType("agent_server") // Jobs board: type label
 	writeJSON(w, 200, map[string]string{"job_id": job.ID})
 	go h.runCleanup(job, a.ID)
 }
@@ -666,6 +668,7 @@ func (h *AgentServerHandler) Install(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = h.svc.UpdateStatus(a.ID, model.AgentServerStatusInstalling, "正在远程安装依赖...")
 	job := h.jobs.Create(a.ID)
+	job.SetType("agent_server") // Jobs board: type label
 	// Persist the job id BEFORE returning so a page refresh in the gap
 	// between writeJSON and the goroutine actually starting can still find
 	// the job via GET /api/settings/agent-servers/{id}. Without this write

@@ -15,6 +15,7 @@ func DefaultPermissions() []model.Permission {
 		{ID: "perm_menu_reports", Key: "menu.reports", Name: "周报", Module: "menu", SortOrder: 5},
 		{ID: "perm_menu_settings", Key: "menu.settings", Name: "设置入口", Module: "menu", SortOrder: 6},
 		{ID: "perm_menu_cross_requirements", Key: "menu.cross_requirements", Name: "跨项目需求", Module: "menu", SortOrder: 7},
+		{ID: "perm_menu_jobs", Key: "menu.jobs", Name: "任务看板", Module: "menu", SortOrder: 8},
 
 		{ID: "perm_proj_manage", Key: "project.manage", Name: "项目管理（增删改）", Module: "project", SortOrder: 10},
 
@@ -58,7 +59,7 @@ func DefaultRolePermissions() map[string][]string {
 	return map[string][]string{
 		"developer": {
 			"menu.dashboard", "menu.projects", "menu.knowledge", "menu.chat", "menu.reports",
-			"menu.settings", "menu.cross_requirements", "setting.roles_ai", "setting.preflight",
+			"menu.settings", "menu.cross_requirements", "menu.jobs", "setting.roles_ai", "setting.preflight",
 			"fs.browse", "cross_requirement.manage",
 		},
 		// The viewer role gets the menu permission too: the cross-requirement
@@ -67,8 +68,13 @@ func DefaultRolePermissions() map[string][]string {
 		// progress. The write key (cross_requirement.manage) is deliberately
 		// NOT granted here: creating / editing / deleting a cross-requirement
 		// and launching the AI jobs (design, split, verify) are guarded by it.
+		//
+		// menu.jobs follows the same rule: the Jobs board is a read-only view
+		// of work that is already running (it cannot start or stop anything),
+		// so the viewer may watch it.
 		"viewer": {
 			"menu.dashboard", "menu.projects", "menu.knowledge", "menu.cross_requirements",
+			"menu.jobs",
 		},
 	}
 }

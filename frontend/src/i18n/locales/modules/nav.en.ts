@@ -3,6 +3,8 @@ export const nav = {
   dashboard: 'Dashboard',
   projects: 'Projects',
   requirements: 'Requirements',
+  jobs: 'Jobs',
+  jobsShort: 'Jobs',
   crossRequirements: 'Cross-project',
   schedules: 'Schedules',
   schedulesShort: 'Cron',
@@ -17,6 +19,7 @@ export const nav = {
   back: 'Back',
   footerRunning: 'Service running',
   section: {
+    jobs: 'Jobs',
     requirementDetail: 'Requirement detail',
     requirements: 'Requirements',
     crossRequirements: 'Cross-project',

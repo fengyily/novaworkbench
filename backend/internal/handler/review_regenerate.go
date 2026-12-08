@@ -192,6 +192,7 @@ func (h *ReviewHandler) RegenerateReview(w http.ResponseWriter, r *http.Request)
 	}
 
 	job := h.jobs.Create(rv.ProjectID)
+	job.SetType("review_regenerate") // Jobs board: type label
 	if err := h.reviewSvc.MarkRegenerating(rv.ID, job.ID); err != nil {
 		writeError(w, http.StatusInternalServerError, "START_FAILED", err.Error())
 		return

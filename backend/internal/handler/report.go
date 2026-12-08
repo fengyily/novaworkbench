@@ -171,6 +171,7 @@ func (h *ReportHandler) Generate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	job := h.jobs.Create(projectID)
+	job.SetType("report") // Jobs board: type label
 	writeJSON(w, http.StatusOK, map[string]string{
 		"job_id":       job.ID,
 		"period_start": start.Format("2006-01-02"),

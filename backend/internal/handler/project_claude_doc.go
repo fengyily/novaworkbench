@@ -491,6 +491,7 @@ func (h *ProjectClaudeDocHandler) Generate(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	job := h.jobs.Create(p.ID)
+	job.SetType("project_claude_doc") // Jobs board: type label
 	go func() {
 		// The slot is released on every exit path, including a panic: a
 		// leaked slot would block the project's next generation forever.

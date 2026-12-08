@@ -210,6 +210,9 @@ func (h *ReviewHandler) execRemoteReview(ctx context.Context, job *store.Job, rv
 // Returns either a parsed outcome or a user-facing error message, never both.
 func runRemoteWorkerStreamWith(gw *llm.Gateway, ctx context.Context, client *gossh.Client, srv *model.AgentServer, job *store.Job, opts llm.StreamOpts, claudeConfigID, scope string, uctx *usageCtx, hb chan<- struct{}) (claudeStreamOutcome, string) {
 	var zero claudeStreamOutcome
+	// No local argv on this path — the resolved opts are what the remote
+	// worker is handed, so they are what the tile must show.
+	stampRunFromOpts(job, opts)
 	if err := ensureRemoteWorkerReady(ctx, client, srv, job); err != nil {
 		return zero, err.Error()
 	}

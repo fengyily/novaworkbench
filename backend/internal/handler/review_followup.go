@@ -109,6 +109,7 @@ func (h *ReviewHandler) AskFollowup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	job := h.jobs.Create(rv.ProjectID)
+	job.SetType("review_followup") // Jobs board: type label
 	fu, err := h.followupSvc.Create(&model.CodeReviewFollowup{
 		ReviewID:  rv.ID,
 		Question:  strings.TrimSpace(req.Question),

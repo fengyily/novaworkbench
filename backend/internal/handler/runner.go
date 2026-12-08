@@ -112,6 +112,7 @@ func (h *RunnerHandler) Start(w http.ResponseWriter, r *http.Request) {
 	h.upsertRunConfig(projectID, composeFile)
 
 	job := h.jobs.Create(projectID)
+	job.SetType("run_session") // Jobs board: type label
 	writeJSON(w, 200, map[string]string{"job_id": job.ID})
 
 	go h.runCompose(job, projectID, project.LocalPath, bin, binArgs, composeFile)
