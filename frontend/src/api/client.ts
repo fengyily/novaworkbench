@@ -1191,6 +1191,10 @@ export interface Requirement {
   last_coding_job_id?: string;
   skip_analysis: boolean;
   skip_design: boolean;
+  // design_direct_execute: the persisted designer-context toggle. true = the
+  // last design run used direct-execute-and-report mode (design_docs holds a
+  // report, not a plan); false / absent = the architect plan-mode run.
+  design_direct_execute?: boolean;
   branch_name?: string;
   worktree_path?: string;
   // Effective model actually dispatched to the claude CLI for each stage
