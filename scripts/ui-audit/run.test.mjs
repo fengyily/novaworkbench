@@ -141,3 +141,44 @@ test('a runtime finding is identified by the rule that produced it', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('textareas are only compared on height when they have the same row count', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uia-textarea-'));
+  try {
+    const probeDir = path.join(dir, 'probe');
+    fs.mkdirSync(probeDir);
+    const mk = (rows, height) => ({
+      roles: {
+        textarea: {
+          // The real probe keys a bucket by the whole fingerprint, so two
+          // routes whose textareas differ in height land in different
+          // buckets. The key has to differ for the rule to compare them.
+          [`rows=${rows}-h=${height}`]: {
+            fingerprint: { fontSize: '14px', lineHeight: '22.4px', height, rows: String(rows) },
+            count: 1,
+            samples: ['textarea.form-input'],
+          },
+        },
+      },
+    });
+    const manifest = {
+      routes: [
+        { slug: 'a', path: '/a', group: 'core', screenshot: 'x/a.png', sha256: 'aa' },
+        { slug: 'b', path: '/b', group: 'core', screenshot: 'x/b.png', sha256: 'bb' },
+      ],
+    };
+
+    // Same styling, different row counts → only the height differs → not reported.
+    fs.writeFileSync(path.join(probeDir, 'a.json'), JSON.stringify(mk(10, '246px')));
+    fs.writeFileSync(path.join(probeDir, 'b.json'), JSON.stringify(mk(3, '89.2px')));
+    let r11 = runRuntimeRules(manifest, probeDir).findings.filter((f) => f.rule === 'R11');
+    assert.equal(r11.length, 0, 'a height difference across row counts is not a style drift');
+
+    // Same row count, different height → still reported.
+    fs.writeFileSync(path.join(probeDir, 'b.json'), JSON.stringify(mk(10, '300px')));
+    r11 = runRuntimeRules(manifest, probeDir).findings.filter((f) => f.rule === 'R11');
+    assert.equal(r11.length, 1, 'a height difference within the same row count is still reported');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
