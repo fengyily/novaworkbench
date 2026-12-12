@@ -633,7 +633,7 @@ export default function ProjectCodeReview({ projectId, project }: Props) {
     setAskTemplate(t('projects.detail.reviewAskAboutTemplate', {
       ref, title: finding.title, loc,
     }));
-    document.querySelector('.cr-chat .cr-desc')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector('.cr-chat .cr-followup-composer textarea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   // ── 创建 issue handlers ──────────────────────────────────────────────────

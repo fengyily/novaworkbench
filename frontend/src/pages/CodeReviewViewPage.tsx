@@ -67,7 +67,7 @@ export default function CodeReviewViewPage() {
   const handleAskAbout = useCallback((finding: ReviewFinding, ref: string) => {
     const loc = finding.file ? `（${finding.file}${finding.line ? `:${finding.line}` : ''}）` : '';
     setAskTemplate(t('projects.detail.reviewAskAboutTemplate', { ref, title: finding.title, loc }));
-    document.querySelector('.crv-main .cr-desc')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector('.crv-main .cr-followup-composer textarea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [t]);
 
   const [creatingIssues, setCreatingIssues] = useState<Record<string, boolean>>({});
