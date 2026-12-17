@@ -2209,6 +2209,17 @@ var alterColumns = []string{
 	// 追加式（append-only）：新库靠这条 ALTER 建列，旧库重跑 migrate 时
 	// "duplicate column" 被 isIgnorableDDLError 吞掉。
 	`ALTER TABLE code_reviews ADD COLUMN acceptance_json TEXT NOT NULL DEFAULT ''`,
+	// design_direct_execute: 「设计者上下文」开关的落库形态。1 = 关闭态 =
+	// 「直接执行并出报告」模式（不进 plan 模式、不注入架构师 persona、任务提示词
+	// 只带需求描述 + 附件清单，产物是最终消息即报告）；0 = 勾选态 = 历史行为
+	// （架构师 persona + plan 模式出方案）。
+	//
+	// 之所以要落库：开关此前只存在于请求体，页面刷新就回到勾选、调度链路
+	// （RunScheduledDesign）恒为 false、UI 也无法区分「这份 design_docs 是方案
+	// 还是执行报告」。DEFAULT 0 ⇒ 存量行全部是勾选态，行为逐字节不变。
+	// 追加式（append-only）：新库靠这条 ALTER 建列，旧库重跑 migrate 时
+	// "duplicate column" 被 isIgnorableDDLError 吞掉。
+	`ALTER TABLE requirements ADD COLUMN design_direct_execute INTEGER NOT NULL DEFAULT 0`,
 }
 
 var (

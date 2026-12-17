@@ -74,6 +74,13 @@ export interface DesignPreflightFieldsProps {
   readKnowledgeHint?: string;
   useRoleContext: boolean;
   onUseRoleContextChange: (v: boolean) => void;
+  /**
+   * Forces the designer-context toggle to stay checked. The chained
+   * plan-then-develop run needs a plan to hand to the coding stage, so that
+   * surface disables direct-execute-and-report rather than letting the user
+   * start a coding run against a report.
+   */
+  roleContextLocked?: boolean;
 
   // ── Execution environment ───────────────────────────────────────────
   agentServers: ExecEnvServer[];
@@ -101,6 +108,7 @@ export function DesignPreflightFields({
   readKnowledgeHint,
   useRoleContext,
   onUseRoleContextChange,
+  roleContextLocked = false,
   agentServers,
   agentServerId,
   onAgentServerIdChange,
@@ -164,15 +172,20 @@ export function DesignPreflightFields({
         </div>
       </label>
 
-      {/* Designer-context toggle — whether this design run carries the
-          architect role prompt. Local and Agent-server runs share this
-          single switch. */}
+      {/* Designer-context toggle — checked = architect persona + plan mode
+          (a technical plan); unchecked = direct-execute-and-report (no role,
+          no plan mode, Claude executes the requirement and its final message
+          is the report). Local and Agent-server runs share this single switch.
+
+          An Agent server selection disables it: the remote path has no
+          destructive-command guard, so the backend rejects direct-execute +
+          Agent server (DIRECT_NOT_ALLOWED_REMOTE). */}
       <label className={`preflight-toggle ${useRoleContext ? 'is-checked' : ''}`}>
         <input
           type="checkbox"
           checked={useRoleContext}
           onChange={e => onUseRoleContextChange(e.target.checked)}
-          disabled={disabled}
+          disabled={disabled || roleContextLocked || !!agentServerId}
         />
         <div className="preflight-toggle-body">
           <div className="preflight-toggle-title">
@@ -180,7 +193,11 @@ export function DesignPreflightFields({
             {t('requirements.detail2.designRoleContextLabel')}
           </div>
           <div className="preflight-toggle-desc">
-            {t('requirements.detail2.designRoleContextHint')}
+            {agentServerId
+              ? t('requirements.detail2.designRoleContextRemoteHint')
+              : roleContextLocked
+                ? t('requirements.detail2.designRoleContextChainedHint')
+                : t('requirements.detail2.designRoleContextHint')}
           </div>
         </div>
       </label>

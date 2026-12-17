@@ -130,6 +130,15 @@ type Requirement struct {
 	CodingSessionID     string `json:"coding_session_id"`
 	SkipAnalysis        bool   `json:"skip_analysis"` // when true, architect-design runs a fresh session instead of forking the analyst session
 	SkipDesign          bool   `json:"skip_design"`   // when true, skip analyst+architect stages and go straight to coding ("直接开发")
+	// DesignDirectExecute persists the 「设计者上下文」 toggle: true = the
+	// design stage runs in 「直接执行并出报告」 mode (no architect persona, no
+	// plan mode, task prompt carries only the requirement description +
+	// attachment manifest, the final message is the report); false = the
+	// historical architect-persona + plan-mode run that produces a plan.
+	//
+	// Stored as INTEGER 0/1 (same convention as SkipAnalysis / SkipDesign) so
+	// the Go bool round-trips on all three dialects.
+	DesignDirectExecute bool `json:"design_direct_execute"`
 	BranchName          string `json:"branch_name"`   // dev branch checked out in the worktree; empty = legacy in-place checkout
 	WorktreePath        string `json:"worktree_path"` // absolute path of the isolated git worktree; empty = no worktree (legacy)
 	// Effective model actually dispatched to the claude CLI for each stage

@@ -51,55 +51,14 @@ import (
 // is uniform across both long-running document stages.
 const wikiStallTimeout = 10 * time.Minute
 
-// wikiPermissionMode is the --permission-mode value for every wiki run
-// (local CLI and Agent Server alike). It is deliberately EMPTY — i.e. the
-// CLI gets --dangerously-skip-permissions — whereas architect-design passes
-// "plan".
-//
-// Why wiki must NOT run in plan mode (req_e2b2d40ecb638475):
-//
-// Plan mode makes the CLI inject its own system prompt telling the model to
-// explore read-only, write an *implementation plan* to ~/.claude/plans/*.md
-// and finish with ExitPlanMode. That instruction competes with — and for
-// some models outright beats — the wiki block's "仅通过最终消息输出完整
-// Markdown 文档正文". On req_e2b2d40ecb638475 the model did all the research
-// correctly, then wrote a "知识库沉淀计划：…" meta-plan (section 1 was
-// literally "架构图（放最前面）— 1 张 flowchart 覆盖：…" — it *described*
-// the diagram instead of drawing it, and the doc carried 0 Mermaid blocks).
-// runClaudeStream captured that plan file as out.planContent and
-// finalizeWikiRun persisted it verbatim as wiki_docs, then auto-promoted the
-// row to 'designed' with a "✅ 知识库文档已生成！" log line.
-//
-// The previous plan-mode wiki runs only produced real documents by luck:
-// wikiDisallowedTools denied Write, so the model gave up on the plan file
-// and (correctly) emitted the doc as its final message. When it routed
-// around the Write block with a Bash `cat > …/plans/x.md` heredoc it stayed
-// in plan mode and the plan got captured instead. Plan mode buys wiki
-// nothing — a wiki doc is a deliverable, not a proposal awaiting approval —
-// so the whole failure class disappears by not requesting it.
-//
-// DisallowedTools still applies in non-plan mode, so the read-only guarantee
-// is unchanged; only the CLI's plan-mode preamble goes away.
-const wikiPermissionMode = ""
+// wikiPermissionMode / wikiDisallowedTools are the wiki stage's names for the
+// shared non-plan stage policy. The rationale (why plan mode breaks a
+// deliverable-shaped stage, why the denylist is now the only read-only
+// guarantee, why "Task" is banned) lives in wizard_stage_tools.go next to the
+// architect stage's direct-execute mode, which needs the exact same pair.
+const wikiPermissionMode = stagePermissionMode
 
-// wikiDisallowedTools is the closed list passed via StreamOpts.DisallowedTools
-// to the claude CLI. Passing Write/Edit/NotebookEdit explicitly is what keeps
-// a wiki run read-only now that wikiPermissionMode is no longer "plan" —
-// --dangerously-skip-permissions would otherwise grant full write access.
-// Mirrors the safety reasoning documented in runRemoteArchitectDesign /
-// wizard_coding.
-//
-// Denying "Write" has a second, load-bearing effect on top of read-only:
-// it is what stops the CLI from materialising a ~/.claude/plans/*.md file
-// that runClaudeStream would capture as out.planContent and finalizeWikiRun
-// would then persist as the doc (see wikiPermissionMode).
-//
-// "Task" is added so Claude cannot launch Explore / Plan sub-agents inside a
-// wiki run — those sub-agents can hang waiting for each other (their stream
-// never gets a final result) and the parent turn ends with a one-line
-// "等待回收中…" preamble instead of the actual document. We want Claude to
-// read files directly and emit the doc in a single turn.
-var wikiDisallowedTools = []string{"Write", "Edit", "NotebookEdit", "Task"}
+var wikiDisallowedTools = stageDisallowedTools
 
 // wikiRunParams is the prepared-shape output of prepareWikiDoc. Mirrors
 // designRunParams but skips the analyst → design session fork and the

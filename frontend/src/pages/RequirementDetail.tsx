@@ -1222,11 +1222,26 @@ export default function RequirementDetail() {
   // uses its own context. Local and Agent-server runs share this switch.
   // Page-level state: the design pre-modal / toolbar / regenerate modal
   // all read it, so the three surfaces always show the same setting.
+  //
+  // The default is still `true` (checked), but the persisted mode wins as soon
+  // as the requirement row arrives — otherwise a page refresh silently resets
+  // a requirement the user deliberately set to direct-execute-and-report back
+  // to the architect plan mode. See the seeding effect below.
   const [useRoleContextDesign, setUseRoleContextDesign] = useState(true);
   // Separate copy for the regenerate modal — pre-filled from
   // useRoleContextDesign on open and written back on confirm, so a
   // cancelled edit never leaks into the page state.
   const [regenerateUseRoleContext, setRegenerateUseRoleContext] = useState(true);
+  // Seed the toggle from requirements.design_direct_execute. The `seeded` ref
+  // makes it a ONE-shot seed: after the user flips the box in this session the
+  // row (which is only rewritten when a run actually starts) must not fight
+  // their choice on the next poll / refresh-in-place.
+  const roleContextSeededRef = useRef(false);
+  useEffect(() => {
+    if (roleContextSeededRef.current || !req) return;
+    roleContextSeededRef.current = true;
+    setUseRoleContextDesign(!req.design_direct_execute);
+  }, [req]);
   const designNeedsTransitionRef = useRef(false);
   // req_11e485759f583db8 — 重新生成 modal: opens when the user clicks
   // 「重新生成方案」. Body explains "old plan will be frozen as a history
@@ -2453,7 +2468,10 @@ export default function RequirementDetail() {
     setKnowledgeItems([]);
     setKnowledgeEmpty(false);
     try {
-      const { job_id } = await wizardApi.continueDesign(id, !useRoleContextDesign);
+      // The mode travels with the requirement row (design_direct_execute),
+      // not with this request — a continuation must keep running the round
+      // that was interrupted, and the backend reads the persisted value.
+      const { job_id } = await wizardApi.continueDesign(id, !!req?.design_direct_execute);
       streamDesignJob(job_id);
     } catch (err: any) {
       setDesignLines([{ type: 'error', content: err.message }]);
@@ -5669,13 +5687,15 @@ export default function RequirementDetail() {
             <label
               className="design-toolbar-hint"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
-              title={t('requirements.detail2.designRoleContextHint')}
+              title={designAgentServerId
+                ? t('requirements.detail2.designRoleContextRemoteHint')
+                : t('requirements.detail2.designRoleContextHint')}
             >
               <input
                 type="checkbox"
                 checked={useRoleContextDesign}
                 onChange={e => setUseRoleContextDesign(e.target.checked)}
-                disabled={architectWorking}
+                disabled={architectWorking || !!designAgentServerId}
                 style={{ margin: 0 }}
               />
               <IconArchitect size={13} className="icon-mr" />
@@ -5837,6 +5857,14 @@ export default function RequirementDetail() {
                   window.confirm 做二次确认）。hidden for wiki-kind，与
                   空状态那条按钮用同一守卫。 */}
               <div className="design-toolbar">
+                {/* Direct-execute-and-report: design_docs holds the run's
+                    report, not a plan — label it so nobody reads it as an
+                    approved design. */}
+                {req.design_direct_execute && (
+                  <span className="design-toolbar-hint">
+                    🛠 {t('requirements.detail2.designReportBadge')}
+                  </span>
+                )}
                 {design.plan_markdown && /```mermaid/i.test(design.plan_markdown) && (
                   <button
                     className="btn btn-sm btn-primary"

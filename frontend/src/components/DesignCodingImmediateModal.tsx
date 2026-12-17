@@ -361,6 +361,10 @@ export function DesignCodingImmediateModal({
               readKnowledge={readKnowledge}
               onReadKnowledgeChange={setReadKnowledge}
               useRoleContext={useRoleContext}
+              // The chained plan-then-develop run hands the design output to
+              // the coding stage, so it needs a plan — direct-execute-and-report
+              // has nothing to implement against.
+              roleContextLocked
               onUseRoleContextChange={setUseRoleContext}
               agentServers={agentServers}
               agentServerId={designAgentServerId}
