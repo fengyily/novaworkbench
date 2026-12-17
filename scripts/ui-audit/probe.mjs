@@ -45,7 +45,17 @@ export function collectProbe() {
     }
     if (tag === 'select') return 'select';
     if (tag === 'textarea') return 'textarea';
-    if (tag === 'a') return 'link';
+    if (tag === 'a') {
+      // A tag is not a component. `<a>` covers the sidebar nav row, the
+      // settings tab rail, the mobile tab bar and plain inline links —
+      // four different widgets that merely share an element type. R11
+      // compares "the same control" across pages, so the role has to name
+      // the control: this codebase always writes the base class first
+      // (`nav-item active`, `settings-tab active`), so cls[0] is it.
+      // An anchor without a class of its own has no component identity at
+      // all and stays a bare `link` (the runtime rule skips that role).
+      return cls.length ? `link:${cls[0]}` : 'link';
+    }
     if (has('card')) return 'card';
     if (has('modal')) return 'modal';
     if (has('badge') || has('chip') || has('tag')) return 'badge';
