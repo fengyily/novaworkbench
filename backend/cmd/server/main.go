@@ -675,6 +675,10 @@ func main() {
 	// Projects
 	mux.HandleFunc("GET /api/projects", projectH.List)
 	mux.HandleFunc("POST /api/projects", middleware.RequirePermission(aclSvc, "project.manage")(http.HandlerFunc(projectH.Add)).ServeHTTP)
+	// Read-only inspection of a local path for the add-project page. Same
+	// permission as adding a project — it discloses nothing that POST
+	// /api/projects doesn't already expose.
+	mux.HandleFunc("GET /api/projects/probe-local", middleware.RequirePermission(aclSvc, "project.manage")(http.HandlerFunc(projectH.ProbeLocal)).ServeHTTP)
 	mux.HandleFunc("GET /api/projects/trash", projectH.Trash)
 	mux.HandleFunc("GET /api/projects/{id}", projectH.Get)
 	mux.HandleFunc("DELETE /api/projects/{id}", middleware.RequirePermission(aclSvc, "project.manage")(http.HandlerFunc(projectH.Remove)).ServeHTTP)

@@ -7,6 +7,96 @@
   padding: 24px;
 }
 
+/* ── Mode tabs ──────────────────────────────────────────────────
+   Two exclusive modes: an already-cloned local repository, or a git
+   remote that gets cloned. */
+.mode-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.mode-tab {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  transition: all 0.15s;
+}
+
+.mode-tab:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.mode-tab.active {
+  background: var(--color-active);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* ── Probe result ───────────────────────────────────────────────
+   Read-only feedback about the path the user typed: is it a git
+   repository, which remote does it point at, which branch does the
+   remote HEAD track, was it already registered. */
+.probe-result {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.probe-line {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.probe-line + .probe-line { margin-top: 4px; }
+
+.probe-ok { color: var(--color-success-deep); }
+.probe-bad { color: var(--color-error-deep); }
+.probe-warn { color: var(--color-warning-deep); }
+
+/* Git repositories found directly under a plain directory — clicking one
+   fills the path input with it. */
+.probe-children {
+  margin-bottom: 16px;
+}
+
+.probe-children-title {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-bottom: 6px;
+}
+
+.probe-child-btn {
+  display: inline-block;
+  margin: 0 6px 6px 0;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.probe-child-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-active);
+}
+
 .input-hint {
   display: block;
   font-size: 12px;
