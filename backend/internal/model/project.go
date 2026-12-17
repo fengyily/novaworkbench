@@ -107,19 +107,75 @@ type Project struct {
 	Starred bool `json:"starred"`
 }
 
+// LocalGitChild is one git repository found directly under a probed
+// directory. Only the immediate children are listed (no recursion) so a
+// probe never walks a whole filesystem tree.
+type LocalGitChild struct {
+	Path string `json:"path"`
+	Name string `json:"name"`
+}
+
+// LocalPathProbe is the result of GET /api/projects/probe-local — a
+// read-only inspection of a path the user typed on the add-project page.
+//
+// It tells the frontend whether the path is a git repository, which remote
+// it points at, which branch the remote's HEAD tracks, and whether the
+// project was already registered. The probe never mutates the repository.
+type LocalPathProbe struct {
+	// Path is the normalized absolute path that was probed.
+	Path string `json:"path"`
+	// Exists reports whether the path exists on disk.
+	Exists bool `json:"exists"`
+	// IsDir reports whether the path is a directory.
+	IsDir bool `json:"is_dir"`
+	// IsGit reports whether the path holds a git repository (.git may be a
+	// directory or a file — the latter is a linked worktree / submodule).
+	IsGit bool `json:"is_git"`
+	// Name is the base name of the path.
+	Name string `json:"name"`
+	// OriginURL is the repository's `origin` remote with any embedded
+	// credentials stripped. Empty when the repository has no origin.
+	OriginURL string `json:"origin_url"`
+	// DefaultBranch is the branch origin/HEAD points at, falling back to the
+	// currently checked-out branch. Empty when neither is known.
+	DefaultBranch string `json:"default_branch"`
+	// AlreadyAdded reports whether an active project already occupies this
+	// path.
+	AlreadyAdded bool `json:"already_added"`
+	// GitChildren lists the git repositories directly under a non-git
+	// directory, so the user can pick one without typing the full path.
+	GitChildren []LocalGitChild `json:"git_children"`
+}
+
 // AddProjectRequest is the body of POST /api/projects.
 //
-// In remote mode (RemoteURL set, LocalPath empty) the server clones the
-// repository into ~/workspace/<repo-name>. To authenticate to a private
-// remote, supply PlatformType + PlatformTokenID — the same token record
-// created under 设置 → 平台 Token. The token is consumed for the clone only;
-// subsequent git operations inside the worktree rely on the credentials
-// git caches in the local repo config.
+// Three modes are supported:
+//
+//  1. Remote, default target — RemoteURL set, LocalPath empty: the server
+//     clones the repository into ~/workspace/<repo-name>.
+//  2. Remote, explicit target — RemoteURL and LocalPath both set: the
+//     server clones into LocalPath, which must not exist or must be an
+//     empty directory.
+//  3. Local repository — LocalPath set, RemoteURL empty: the server
+//     registers an already-cloned git repository as-is (no clone, no write).
+//     The origin remote and base branch are detected automatically.
+//
+// To authenticate to a private remote, supply PlatformType + PlatformTokenID
+// — the same token record created under 设置 → 平台 Token. The token is
+// consumed for the clone only; subsequent git operations inside the worktree
+// rely on the credentials git caches in the local repo config.
 type AddProjectRequest struct {
+	// LocalPath is the on-disk location. In mode 1 it is derived from the
+	// remote URL; in modes 2 and 3 it is user-supplied.
 	LocalPath string `json:"local_path"`
+	// RemoteURL is the git remote to clone (modes 1 and 2).
 	RemoteURL string `json:"remote_url"`
-	InitGit   bool   `json:"init_git"`
-	// Optional clone --branch (ignored in local mode).
+	// InitGit runs `git init` when the target is not yet a repository. Only
+	// meaningful for mode 3 (and for the wizard's new-directory flow) —
+	// mode 3 rejects a non-git directory when InitGit is false.
+	InitGit bool `json:"init_git"`
+	// Branch is the clone branch in mode 2, and the base branch override in
+	// mode 3 (where it defaults to the detected base branch).
 	Branch string `json:"branch,omitempty"`
 	// "github" | "gitlab" | "gitea" — required when PlatformTokenID is set.
 	PlatformType string `json:"platform_type,omitempty"`

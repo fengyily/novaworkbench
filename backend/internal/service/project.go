@@ -329,35 +329,196 @@ func (s *ProjectService) ListTrash() ([]model.Project, error) {
 	return projects, nil
 }
 
+// Add registers a project in one of three modes:
+//
+//  1. remote + no local_path  → clone into ~/workspace/<repo-name>
+//  2. remote + local_path     → clone into the user-supplied directory
+//  3. local_path only         → register an already-cloned git repository
+//
+// Mode 1 keeps its historic behaviour byte-for-byte. Mode 2 refuses a
+// non-empty target directory (never overwrites, never deletes). Mode 3
+// detects the repository's origin and base branch so the registered project
+// behaves like a cloned one.
 func (s *ProjectService) Add(req model.AddProjectRequest) (*model.Project, error) {
-	log.Printf("[gitlab-debug] service.Add entry: remote_url=%q platform_type=%q platform_token_id=%q branch=%q",
-		req.RemoteURL, req.PlatformType, req.PlatformTokenID, req.Branch)
-	path := req.LocalPath
+	log.Printf("[gitlab-debug] service.Add entry: remote_url=%q platform_type=%q platform_token_id=%q branch=%q local_path=%q",
+		req.RemoteURL, req.PlatformType, req.PlatformTokenID, req.Branch, req.LocalPath)
 
-	// Remote mode: no local path supplied yet — clone into the workspace using
-	// the repo name derived from the remote URL.
-	if path == "" && req.RemoteURL != "" {
+	remoteURL := strings.TrimSpace(req.RemoteURL)
+	localPath := strings.TrimSpace(req.LocalPath)
+
+	switch {
+	case remoteURL == "" && localPath == "":
+		return nil, fmt.Errorf("PATH_INVALID: local_path or remote_url is required")
+	case remoteURL == "":
+		// Mode 3 — local repository.
+		return s.addLocalRepo(req, localPath)
+	case localPath == "":
+		// Mode 1 — clone into the default workspace location.
 		home, _ := os.UserHomeDir()
-		name := repoName(req.RemoteURL)
+		name := repoName(remoteURL)
 		if name == "" {
-			return nil, fmt.Errorf("REMOTE_URL_INVALID: cannot derive a repository directory name from %s", redactUserinfo(req.RemoteURL))
+			return nil, fmt.Errorf("REMOTE_URL_INVALID: cannot derive a repository directory name from %s", redactUserinfo(remoteURL))
 		}
-		path = filepath.Join(home, "workspace", name)
+		localPath = filepath.Join(home, "workspace", name)
+		// Legacy behaviour: an existing directory is reused as-is (the clone
+		// is skipped) instead of being rejected.
+		return s.addClonedRepo(req, localPath, false)
+	default:
+		// Mode 2 — clone into an explicit target directory.
+		normalized, err := normalizeProjectPath(localPath)
+		if err != nil {
+			return nil, err
+		}
+		// An explicit target that already holds a git checkout is registered
+		// as-is (after verifying its origin) instead of being cloned into —
+		// cloning over an existing checkout would mix two histories.
+		if isGitRepo(normalized) {
+			return s.addExistingCheckout(req, normalized, remoteURL)
+		}
+		return s.addClonedRepo(req, normalized, true)
 	}
-	if path == "" {
-		return nil, fmt.Errorf("local_path is required")
+}
+
+// addLocalRepo registers an already-existing git repository without cloning
+// or writing anything into it.
+//
+// The origin remote and the base branch are detected so the project behaves
+// like a freshly cloned one: without a remote the sync pipeline would skip
+// the repository entirely, and without a base branch the `origin/<base>`
+// lookups would miss on master/develop checkouts.
+//
+// The origin is stored with its credentials stripped — a local checkout's
+// origin often embeds a personal access token, and the projects table is
+// exposed through the API and the logs.
+func (s *ProjectService) addLocalRepo(req model.AddProjectRequest, rawPath string) (*model.Project, error) {
+	path, err := normalizeProjectPath(rawPath)
+	if err != nil {
+		return nil, err
 	}
 
-	// Expand ~
-	if strings.HasPrefix(path, "~") {
-		home, _ := os.UserHomeDir()
-		path = filepath.Join(home, path[1:])
+	info, statErr := os.Stat(path)
+	if statErr != nil {
+		if os.IsNotExist(statErr) {
+			return nil, fmt.Errorf("PATH_NOT_FOUND: %s does not exist", path)
+		}
+		return nil, fmt.Errorf("PATH_INVALID: cannot stat %s: %w", path, statErr)
 	}
-	path, _ = filepath.Abs(path)
+	if !info.IsDir() {
+		return nil, fmt.Errorf("PATH_NOT_DIRECTORY: %s is not a directory", path)
+	}
+
+	if !isGitRepo(path) {
+		// `init_git` stays supported for the wizard's "create a new project
+		// directory" flow — it is the one caller that legitimately hands us
+		// a directory that is not a repository yet.
+		if !req.InitGit {
+			return nil, fmt.Errorf("NOT_A_GIT_REPO: %s is not a git repository (only git repos are supported)", path)
+		}
+		cmd := exec.Command("git", "init")
+		cmd.Dir = path
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return nil, wrapGitError("git init", string(out), err)
+		}
+	}
+
+	originURL, detectedBranch := detectLocalRepoFacts(path)
+
+	// The platform token is optional here (no clone happens), but when one
+	// is supplied it is persisted for later PR review — so make sure the
+	// pair is coherent instead of storing a token that can never work.
+	if err := s.validateLocalToken(req.PlatformType, req.PlatformTokenID, originURL); err != nil {
+		return nil, err
+	}
+
+	branch := strings.TrimSpace(req.Branch)
+	if branch == "" {
+		branch = detectedBranch
+	}
+	if branch == "" {
+		branch = "main"
+	}
+
+	return s.insertProject(path, originURL, branch, req)
+}
+
+// validateLocalToken checks the platform/token pairing for a local add.
+//
+// No token at all is fine — the checkout already exists, so no clone needs
+// credentials. When a token IS supplied it must belong to the platform the
+// request claims, and the platform must match the repository's origin host
+// (when that host is recognizable) so a later sync doesn't push to the
+// wrong forge.
+func (s *ProjectService) validateLocalToken(platformType, tokenID, originURL string) error {
+	if tokenID == "" {
+		return nil
+	}
+	if platformType == "" {
+		return fmt.Errorf("TOKEN_NOT_FOUND: token id and platform must be supplied together")
+	}
+	if s.platforms == nil {
+		return fmt.Errorf("TOKEN_NOT_FOUND: platform tokens are unavailable")
+	}
+	tok, err := s.platforms.Get(tokenID)
+	if err != nil {
+		return fmt.Errorf("TOKEN_NOT_FOUND: %w", err)
+	}
+	if tok.Platform != platformType {
+		return fmt.Errorf("PLATFORM_MISMATCH: token is for %q, request asked for %q", tok.Platform, platformType)
+	}
+	if host, ok := urlHost(originURL); ok {
+		if hp := hostPlatform(host); hp != "" && hp != tok.Platform {
+			return fmt.Errorf("PLATFORM_MISMATCH: remote host %q belongs to %q but token is for %q", host, hp, tok.Platform)
+		}
+	}
+	return nil
+}
+
+// addExistingCheckout registers a git checkout that already exists on disk
+// while the caller also named a remote.
+//
+// The two remotes must agree: registering a project whose remote_url differs
+// from the checkout's actual origin would make every later sync fetch from
+// — and every later push publish to — the wrong repository.
+func (s *ProjectService) addExistingCheckout(req model.AddProjectRequest, path, suppliedRemote string) (*model.Project, error) {
+	originURL, detectedBranch := detectLocalRepoFacts(path)
+
+	supplied := strings.TrimSpace(redactUserinfo(suppliedRemote))
+	if originURL != "" && supplied != "" && supplied != originURL {
+		return nil, fmt.Errorf("REMOTE_MISMATCH: %s points at %q but the request asked for %q", path, originURL, supplied)
+	}
+	if originURL == "" {
+		originURL = supplied
+	}
+
+	branch := strings.TrimSpace(req.Branch)
+	if branch == "" {
+		branch = detectedBranch
+	}
+	if branch == "" {
+		branch = "main"
+	}
+
+	return s.insertProject(path, originURL, branch, req)
+}
+
+// addClonedRepo clones a remote into path (modes 1 and 2) and registers the
+// result.
+//
+// strictTarget is set for mode 2 (an explicit user-supplied directory). In
+// that mode the target must not exist or must be empty: git happily clones
+// into a non-empty directory and would mix the remote's content with
+// whatever is already there, so the request is refused instead. Nothing is
+// ever deleted to make room — the caller is told to pick another directory
+// or to register the existing checkout through the local mode.
+//
+// Mode 1 (the default ~/workspace/<repo> location) keeps its historic
+// behaviour: an existing directory is reused and the clone is skipped.
+func (s *ProjectService) addClonedRepo(req model.AddProjectRequest, path string, strictTarget bool) (*model.Project, error) {
+	remoteURL := strings.TrimSpace(req.RemoteURL)
 
 	// Validate the optional platform/token pairing before any disk work so
 	// a bad token never leaves a half-cloned tree behind.
-	tokenSecret, tokenPlatform, tokenBaseURL, tokenGitUserName, err := s.resolveCloneAuth(req.PlatformType, req.PlatformTokenID, req.RemoteURL)
+	tokenSecret, tokenPlatform, tokenBaseURL, tokenGitUserName, err := s.resolveCloneAuth(req.PlatformType, req.PlatformTokenID, remoteURL)
 	if err != nil {
 		return nil, err
 	}
@@ -370,67 +531,120 @@ func (s *ProjectService) Add(req model.AddProjectRequest) (*model.Project, error
 	// instead of the cryptic "HTTP Basic: Access denied" from git. The
 	// dispatcher in validatePlatformToken handles github / gitlab / gitea /
 	// bitbucket uniformly.
-	if req.RemoteURL != "" && tokenSecret != "" && tokenPlatform != "" {
-		if vErr := validatePlatformToken(tokenPlatform, tokenBaseURL, tokenSecret, req.RemoteURL); vErr != nil {
+	if tokenSecret != "" && tokenPlatform != "" {
+		if vErr := validatePlatformToken(tokenPlatform, tokenBaseURL, tokenSecret, remoteURL); vErr != nil {
 			return nil, vErr
 		}
 	}
 
-	// Clone the remote into the target when it doesn't exist yet.
-	if req.RemoteURL != "" {
-		if _, err := os.Stat(path); os.IsNotExist(err) {
-			if err := cloneRepo(req.RemoteURL, req.Branch, path, tokenPlatform, tokenSecret, tokenGitUserName); err != nil {
-				return nil, err
+	// Inspect the target before cloning.
+	info, statErr := os.Stat(path)
+	targetExists := false
+	switch {
+	case statErr != nil && os.IsNotExist(statErr):
+		// An explicitly named target must sit in an existing directory —
+		// otherwise a typo in the path silently creates a stray tree.
+		// The default workspace location is exempt: git creates the
+		// intermediate directories itself, which is the historic behaviour.
+		if strictTarget {
+			parent := filepath.Dir(path)
+			pInfo, pErr := os.Stat(parent)
+			if pErr != nil || !pInfo.IsDir() {
+				return nil, fmt.Errorf("PARENT_NOT_FOUND: parent directory %s does not exist", parent)
 			}
+		}
+	case statErr != nil:
+		return nil, fmt.Errorf("PATH_INVALID: cannot stat %s: %w", path, statErr)
+	case !info.IsDir():
+		return nil, fmt.Errorf("PATH_NOT_DIRECTORY: %s is not a directory", path)
+	default:
+		targetExists = true
+		if strictTarget && !isEmptyDir(path) {
+			return nil, fmt.Errorf("DIR_NOT_EMPTY: %s is not empty — pick an empty directory, or register the existing checkout with the local mode", path)
 		}
 	}
 
-	// Validate path exists
-	info, err := os.Stat(path)
-	if err != nil {
-		return nil, fmt.Errorf("path does not exist: %s", path)
-	}
-	if !info.IsDir() {
-		return nil, fmt.Errorf("path is not a directory: %s", path)
-	}
-
-	// Check for git repo — auto-init if requested
-	gitDir := filepath.Join(path, ".git")
-	if _, err := os.Stat(gitDir); os.IsNotExist(err) {
-		if req.InitGit {
-			cmd := exec.Command("git", "init")
-			cmd.Dir = path
-			if out, err := cmd.CombinedOutput(); err != nil {
-				return nil, wrapGitError("git init", string(out), err)
+	// Clone unless the target already holds a checkout. Mode 1 (the default
+	// ~/workspace/<repo> location) keeps its historic behaviour of reusing an
+	// existing directory; mode 2 clones into the (empty or missing) target
+	// the user picked.
+	needClone := !targetExists || (strictTarget && isEmptyDir(path))
+	if needClone {
+		if err := cloneRepo(remoteURL, req.Branch, path, tokenPlatform, tokenSecret, tokenGitUserName); err != nil {
+			// A failed clone outside the default workspace leaves its
+			// wreckage behind (the cleanup guard only removes trees inside
+			// ~/workspace). Tell the user so the retry isn't blocked by a
+			// DIR_NOT_EMPTY on the leftovers.
+			if isHalfClonedTree(path) && !isInsideDefaultWorkspace(path) {
+				return nil, fmt.Errorf("%w (the partial clone was left in %s — delete that directory before retrying)", err, path)
 			}
-		} else {
-			return nil, fmt.Errorf("not a git repository: %s (only git repos are supported)", path)
+			return nil, err
 		}
 	}
 
-	// Check duplicate (exclude soft-deleted projects)
-	var exists int
-	s.db.QueryRow("SELECT COUNT(*) FROM projects WHERE local_path = ? AND deleted_at IS NULL", path).Scan(&exists)
-	if exists > 0 {
-		return nil, fmt.Errorf("project already added: %s", path)
+	// The target must be a git repository — the clone above guarantees it,
+	// but a pre-existing directory may hold anything.
+	if !isGitRepo(path) {
+		if !req.InitGit {
+			return nil, fmt.Errorf("NOT_A_GIT_REPO: %s is not a git repository (only git repos are supported)", path)
+		}
+		cmd := exec.Command("git", "init")
+		cmd.Dir = path
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return nil, wrapGitError("git init", string(out), err)
+		}
 	}
 
-	// Detect project type
+	branch := strings.TrimSpace(req.Branch)
+	if branch == "" {
+		branch = "main"
+	}
+	return s.insertProject(path, remoteURL, branch, req)
+}
+
+// insertProject writes the project row for an already-validated directory.
+//
+// A soft-deleted project may still occupy the path — projects.local_path is
+// a table-level UNIQUE key and a soft delete only stamps deleted_at — so
+// such a row is revived (its requirement history and settings survive)
+// instead of failing the insert with a constraint violation.
+func (s *ProjectService) insertProject(path, remoteURL, branch string, req model.AddProjectRequest) (*model.Project, error) {
 	projectType := detectProjectType(path)
 	name := filepath.Base(path)
-
-	// Detect AI config files
 	claudeFiles := detectClaudeFiles(path)
 
-	id := util.NewID("proj")
+	// Active duplicate → conflict.
+	var active int
+	s.db.QueryRow("SELECT COUNT(*) FROM projects WHERE local_path = ? AND deleted_at IS NULL", path).Scan(&active)
+	if active > 0 {
+		return nil, fmt.Errorf("PROJECT_ALREADY_ADDED: project already added: %s", path)
+	}
+
 	now := time.Now()
 
+	// Soft-deleted duplicate → revive the existing row.
+	var trashedID string
+	err := s.db.QueryRow("SELECT id FROM projects WHERE local_path = ? AND deleted_at IS NOT NULL", path).Scan(&trashedID)
+	if err == nil {
+		_, upErr := s.db.Exec(`UPDATE projects SET deleted_at = NULL, deleted_dir = 0, name = ?, remote_url = ?,
+				default_branch = ?, project_type = ?, claude_files = ?, platform_type = ?, platform_token_id = ?,
+				updated_at = ?
+			WHERE id = ?`,
+			name, remoteURL, branch, projectType, claudeFiles,
+			req.PlatformType, req.PlatformTokenID, now, trashedID)
+		if upErr != nil {
+			return nil, fmt.Errorf("failed to restore project: %w", upErr)
+		}
+		return s.Get(trashedID)
+	}
+
+	id := util.NewID("proj")
 	// platform_type/platform_token_id may be empty (public repo, no token).
 	// Persist them when supplied so PR review reuses the same credentials.
-	_, err = s.db.Exec(`INSERT INTO projects (id, name, local_path, remote_url, status, project_type, claude_files,
+	_, err = s.db.Exec(`INSERT INTO projects (id, name, local_path, remote_url, status, default_branch, project_type, claude_files,
 			platform_type, platform_token_id, added_at, updated_at)
-		VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)`,
-		id, name, path, req.RemoteURL, projectType, claudeFiles,
+		VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?)`,
+		id, name, path, remoteURL, branch, projectType, claudeFiles,
 		req.PlatformType, req.PlatformTokenID, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("failed to insert project: %w", err)

@@ -73,6 +73,11 @@ export const components = {
     emptyDir: 'Empty directory',
     choose: 'Select',
     selected: 'Selected',
+    // The browser only lists ~/workspace and registered project directories.
+    // A path typed by hand may sit outside that allow-list — it can still be
+    // added (the server validates it separately), so this is a neutral note
+    // rather than an error.
+    notBrowsable: 'This directory is outside the browsable range (only ~/workspace and registered project directories can be browsed); you can still type the path directly to add it.',
   },
   fullscreen: {
     enter: '⤢ Fullscreen',
