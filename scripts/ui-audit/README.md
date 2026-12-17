@@ -60,6 +60,8 @@ R11 is the one that matches what a user actually notices: it compares the
 …) across every captured route, and reports the roles whose dominant
 fingerprint differs from page to page.
 
+Anchors have no shared vocabulary class, so each anchor component gets its own role, `link-<first class>` (`.nav-item` → `link-nav-item`, `.settings-tab` → `link-settings-tab`). An anchor without a class is not classified: its appearance comes entirely from its context (`.md-prose a`, a table `a`, …), so it has no cross-page identity to compare. Keep the stable base class first and state modifiers (`active`) last on dynamic `className`s, otherwise one component splits into several roles.
+
 ## Authentication
 
 The audit needs a signed-in session, otherwise every screenshot is the login
