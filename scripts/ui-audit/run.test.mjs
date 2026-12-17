@@ -16,6 +16,7 @@ import { evidenceRelPath, normalizeColor, findColorLiterals } from './util.mjs';
 import { extractJSON } from './review.mjs';
 import { readGlobalTokens, readDefinedClasses, readUsedClasses } from './rules/static.mjs';
 import { runRuntimeRules } from './rules/runtime.mjs';
+import { collectProbe } from './probe.mjs';
 
 test('evidenceRelPath maps artifact paths onto the evidence branch', () => {
   const runId = '20261025-2015';
@@ -303,4 +304,105 @@ test('R11 skips the catch-all link role', () => {
   const drift = findings.filter((f) => f.rule === 'R11');
   assert.equal(routesCompared, 2, 'both routes took part in the comparison');
   assert.equal(drift.length, 0, 'a class-less anchor has no widget to compare across pages');
+});
+
+test('the probe names a link role after the component, not the tag', () => {
+  // The root-cause change sits in the probe, not in the runtime rule: an
+  // anchor used to be filed under one catch-all 'link' role no matter
+  // which widget it was, so the cross-page rule held the sidebar nav row
+  // (.nav-item) against the settings tab rail (.settings-tab) as if they
+  // were one control. The role now carries the component's base class.
+  //
+  // The comparison-side cases pin what the runtime rule does with those
+  // roles; this case pins where the roles come from, so the naming cannot
+  // silently collapse back into one bucket.
+  const baseStyle = {
+    fontSize: '14px',
+    fontWeight: '400',
+    lineHeight: '21px',
+    fontFamily: 'Inter, sans-serif',
+    paddingTop: '10px',
+    paddingRight: '20px',
+    paddingBottom: '10px',
+    paddingLeft: '20px',
+    borderTopLeftRadius: '0px',
+    borderTopWidth: '0px',
+    borderRightWidth: '0px',
+    borderBottomWidth: '0px',
+    borderLeftWidth: '3px',
+    borderTopColor: 'transparent',
+    color: 'rgb(100, 116, 139)',
+    backgroundColor: 'rgba(0, 0, 0, 0)',
+    height: '41px',
+    minWidth: '0px',
+    boxShadow: 'none',
+    display: 'flex',
+  };
+
+  const anchor = (cls, text, style = {}) => ({
+    tagName: 'A',
+    textContent: text,
+    style: { ...baseStyle, ...style },
+    getAttribute: (name) => (name === 'class' ? cls : null),
+  });
+
+  // The two components the false positive held side by side, painted with
+  // their real metrics, plus an anchor with no class of its own.
+  const navItem = anchor('nav-item', '项目');
+  const settingsTab = anchor('settings-tab', '令牌', {
+    paddingTop: '8px',
+    paddingRight: '16px',
+    paddingBottom: '8px',
+    paddingLeft: '16px',
+    borderTopLeftRadius: '4px',
+    borderBottomWidth: '2px',
+    borderLeftWidth: '0px',
+    height: '39px',
+  });
+  const plainLink = anchor('', 'https://example.com', { borderLeftWidth: '0px' });
+
+  // collectProbe() runs inside a browser page; it only reaches for the
+  // DOM globals, so a stub is enough to drive it from Node.
+  const previous = {
+    document: globalThis.document,
+    getComputedStyle: globalThis.getComputedStyle,
+    location: globalThis.location,
+  };
+  globalThis.document = {
+    title: 'probe stub',
+    documentElement: { tagName: 'HTML' },
+    body: { tagName: 'BODY', innerText: '' },
+    querySelectorAll: () => [navItem, settingsTab, plainLink],
+  };
+  globalThis.getComputedStyle = (el) => el.style || baseStyle;
+  globalThis.location = { href: 'https://example.test/' };
+
+  try {
+    const probe = collectProbe();
+
+    assert.ok(probe.roles['link:nav-item'], 'the sidebar nav row gets its own role');
+    assert.ok(probe.roles['link:settings-tab'], 'the settings tab rail gets its own role');
+    assert.ok(probe.roles['link'], 'an anchor without a class keeps the catch-all role');
+
+    // Each component keeps its own metrics under its own role - the two
+    // rows the false positive compared are now two buckets.
+    const navFingerprint = Object.values(probe.roles['link:nav-item'])[0].fingerprint;
+    const tabFingerprint = Object.values(probe.roles['link:settings-tab'])[0].fingerprint;
+    assert.equal(navFingerprint.padding, '10 20 10 20');
+    assert.equal(tabFingerprint.padding, '8 16 8 16');
+
+    // Only the class-less anchor may fall into the catch-all role.
+    const bare = Object.values(probe.roles['link']);
+    assert.equal(bare.length, 1, 'the catch-all role holds one bucket');
+    assert.equal(bare[0].count, 1, 'only the class-less anchor lands in the catch-all role');
+
+    // The sample keeps the component readable in the report.
+    const navSamples = Object.values(probe.roles['link:nav-item'])[0].samples;
+    assert.deepEqual(navSamples, ['a.nav-item "项目"']);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  }
 });
