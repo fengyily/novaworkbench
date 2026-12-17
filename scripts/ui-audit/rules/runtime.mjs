@@ -65,6 +65,12 @@ export function runRuntimeRules(manifest, probeDir) {
   }
 
   for (const [role, entries] of byRole) {
+    // A bare `link` is an anchor without a class of its own (a Markdown
+    // link, a bare external URL). There is no shared widget behind it, so
+    // comparing those across pages would only compare unrelated things.
+    // Class-bearing anchors arrive as `link:<base-class>` and are compared
+    // like with like.
+    if (role === 'link') continue;
     if (entries.length < 2) continue;
     const distinct = new Map();
     for (const e of entries) {
