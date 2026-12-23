@@ -615,7 +615,16 @@ func formatAndTitleViaHTTP(baseURL, apiKey, model, content, kind string) (markdo
 	default:
 		systemPrompt = formatAndTitleSystemPrompt
 	}
-	out, usage, err := chatCompletion(baseURL, apiKey, model, systemPrompt, content, 3072, LightChatTimeout())
+	// Pasted screenshots travel as `nova://attachment/<id>` markers. The
+	// organizer would eat them (it is asked to restructure prose into a
+	// template), so they are swapped for sentinels the model is told to keep
+	// — and restored afterwards, including any the model dropped. See
+	// attach_markers.go.
+	protected, markers := protectAttachmentMarkers(content)
+	if len(markers) > 0 {
+		systemPrompt += "\n原文中的 [[ATTACH_n]] 是图片占位符，必须原样保留（不要改写编号、不要删除）。"
+	}
+	out, usage, err := chatCompletion(baseURL, apiKey, model, systemPrompt, protected, 3072, LightChatTimeout())
 	if err != nil {
 		return "", "", nil, err
 	}
@@ -632,5 +641,6 @@ func formatAndTitleViaHTTP(baseURL, apiKey, model, content, kind string) (markdo
 	if res.Title == "" {
 		return "", "", usage, fmt.Errorf("llm http: empty title")
 	}
+	res.Markdown = restoreAttachmentMarkers(res.Markdown, markers)
 	return res.Markdown, res.Title, usage, nil
 }

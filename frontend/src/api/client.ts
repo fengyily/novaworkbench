@@ -1820,6 +1820,12 @@ export const requirementsApi = {
     skip_analysis?: boolean;
     kind?: Kind;
     skip_design?: boolean;
+    // skip_organize: when explicitly false, the backend runs the
+    // LLM-organized markdown pass (structured body + distilled title) on the
+    // description being saved. Omit it (nil) to store the text verbatim —
+    // the edit form relies on that, so a manual edit is never rewritten
+    // behind the user's back.
+    skip_organize?: boolean;
     project_id?: string;
     launch?: LaunchSpec;
   }) =>
