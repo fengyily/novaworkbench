@@ -4,6 +4,18 @@ import { ApiError, llmApi } from '../api/client';
 import type { LLMConfig, LLMTestResult } from '../api/client';
 import { errorMessage } from '../utils/errMsg';
 import { fmtDateTime, fmtTime } from '../utils/intl';
+import TestResult, { type TestResultTone } from '../components/TestResult';
+
+// Codes the backend raises BEFORE any request leaves it: nothing was
+// probed, so the channel's health is unknown rather than bad. The readout
+// is amber ("fix the request"), not red ("the channel failed").
+const PREFLIGHT_CODES = new Set([
+  'LLM_CONFIG_INCOMPLETE',
+  'LLM_INVALID_BASE_URL',
+  'LLM_API_KEY_REQUIRED',
+]);
+
+const probeTone = (code: string): TestResultTone => (PREFLIGHT_CODES.has(code) ? 'warning' : 'error');
 
 export default function SettingsLLM() {
   const { t } = useTranslation();
@@ -141,8 +153,8 @@ export default function SettingsLLM() {
 
   const latency = (ms: number) => t('settings.llm.latency', { ms });
   const badge = (() => {
-    if (dirty) return { cls: 'status-pending', text: t('settings.llm.stale') };
-    if (lastTest && !lastTest.ok) return { cls: 'status-pending', text: t('settings.llm.failed') };
+    if (dirty) return { cls: 'status-analyzing', text: t('settings.llm.stale') };
+    if (lastTest && !lastTest.ok) return { cls: 'status-failed', text: t('settings.llm.failed') };
     if (verified && lastTest) {
       return {
         cls: 'status-done',
@@ -153,7 +165,7 @@ export default function SettingsLLM() {
         })}`,
       };
     }
-    if (lastTest) return { cls: 'status-pending', text: t('settings.llm.stale') };
+    if (lastTest) return { cls: 'status-analyzing', text: t('settings.llm.stale') };
     return { cls: 'status-pending', text: t('settings.llm.unverified') };
   })();
 
@@ -233,25 +245,25 @@ export default function SettingsLLM() {
         )}
       </div>
 
+      {testing && <TestResult tone="pending">{t('settings.llm.testing')}</TestResult>}
       {testResult && (
-        <div className="form-hint">
+        <TestResult tone="ok">
           {t('settings.llm.testOk', {
             model: testResult.model || '—',
             latency: latency(testResult.latency_ms),
             reply: testResult.message,
           })}
-        </div>
+        </TestResult>
       )}
       {testError && (
-        <div className="form-error">
-          {t('settings.llm.testFailed', { code: testError.code })}
-          <details>
-            <pre>
-              {testError.message}
-              {testError.suggestion ? `\n\n${testError.suggestion}` : ''}
-            </pre>
-          </details>
-        </div>
+        <TestResult
+          tone={probeTone(testError.code)}
+          hint={testError.suggestion || undefined}
+          detail={testError.message || undefined}
+          detailLabel={t('common.actions.details')}
+        >
+          {t(probeTone(testError.code) === 'warning' ? 'settings.llm.testNotRun' : 'settings.llm.testFailed', { code: testError.code })}
+        </TestResult>
       )}
       <small className="form-hint">{t('settings.llm.testScopeHint')}</small>
     </div>

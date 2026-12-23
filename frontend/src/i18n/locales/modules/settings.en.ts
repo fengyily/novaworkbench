@@ -263,6 +263,7 @@ export const settings = {
     testing: 'Testing…',
     testOk: 'Connected: model {{model}}, {{latency}}, reply: {{reply}}',
     testFailed: 'Verification failed: {{code}}',
+    testNotRun: 'Not tested: {{code}}',
     verified: 'Verified · {{time}} · {{model}} · {{latency}}',
     unverified: 'Not verified',
     stale: 'Config changed — re-test',

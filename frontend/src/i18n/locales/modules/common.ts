@@ -43,6 +43,7 @@ export const common = {
     back: '返回',
     skip: '跳过',
     done: '完成',
+    details: '详情',
   },
   fields: {
     name: '名称',

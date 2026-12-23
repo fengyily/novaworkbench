@@ -375,36 +375,12 @@
 .token-icon-spin { animation: token-icon-rotate 1s linear infinite; }
 @keyframes token-icon-rotate { to { transform: rotate(360deg); } }
 
-/* Test result — success pill */
-.token-test-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--color-success-soft);
-  color: var(--color-success-deep);
-  font-size: 11px;
-  font-weight: 600;
-}
-.token-test-pill svg { width: 12px; height: 12px; }
-
-/* Test result — failure banner */
-.token-test-banner {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 6px 10px;
-  border: 1px solid var(--color-error);
-  border-radius: 6px;
-  background: var(--color-error-soft);
-  color: var(--color-error-deep);
-  font-size: 12px;
-}
-.token-test-banner-retry {
-  color: var(--color-error-deep);
+/* Test result — the success pill / failure banner themselves live in the
+   shared `.test-result` family (index.css + components/TestResult.tsx);
+   only the retry link inside a failure banner is page-specific. */
+.token-test-retry {
+  margin-left: 4px;
+  color: var(--color-error-ink);
   text-decoration: underline;
 }
 

@@ -265,6 +265,7 @@ export const settings = {
     testing: '测试中…',
     testOk: '连接成功：模型 {{model}}，耗时 {{latency}}，回复：{{reply}}',
     testFailed: '验证失败：{{code}}',
+    testNotRun: '未发起测试：{{code}}',
     verified: '已验证 · {{time}} · {{model}} · {{latency}}',
     unverified: '未验证',
     stale: '配置已变更，需重新测试',
