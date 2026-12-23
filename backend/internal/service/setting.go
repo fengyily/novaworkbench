@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -299,6 +301,10 @@ func (s *SettingService) LastLLMTest() (*LLMTestResult, error) {
 	if err := json.Unmarshal([]byte(raw), &res); err != nil {
 		return nil, nil
 	}
+	// Rows written before redaction existed may still hold an upstream body
+	// that echoes a key — scrub on read so GET /api/settings/llm can never
+	// hand one back.
+	res.Message = redactLLMSecrets(res.Message)
 	return &res, nil
 }
 
@@ -386,7 +392,11 @@ func (s *SettingService) TestLLMChannel(overrideBaseURL, overrideAPIKey, overrid
 		BaseURL:     stripURLUserinfo(baseURL),
 	}
 	if probeErr != nil {
+		// The raw upstream error (which may echo the rejected key) is
+		// operator-only: log it, never persist it nor return it.
+		log.Printf("[llm test] probe failed: base=%s model=%q err=%v", res.BaseURL, model, probeErr)
 		te := llmTestErrorFrom(probeErr, res.BaseURL, model)
+		te.Message = redactLLMSecrets(te.Message, apiKey)
 		res.OK = false
 		res.Message = te.Message
 		res.Suggestion = te.Suggestion
@@ -461,6 +471,54 @@ func llmTestErrorFrom(err error, baseURL, model string) *LLMTestError {
 		te.Message += "（模型名为空，由服务端默认决定；DeepSeek 官方要求必填）"
 	}
 	return te
+}
+
+// llmRedactRules scrub credential-shaped substrings out of any text that may
+// end up persisted in settings.llm.test_result or returned by
+// GET /api/settings/llm.
+//
+// The upstream error body is attacker-of-circumstance controlled: some
+// gateways echo the rejected key back ("invalid api key: sk-abc…"), and the
+// same response already masks the key on our side — so an unredacted body
+// would defeat the mask AND leave plaintext in the DB. The raw text is only
+// ever written to the server log; everything persisted / returned goes
+// through redactLLMSecrets first.
+var llmRedactRules = []struct {
+	re   *regexp.Regexp
+	repl string
+}{
+	// "Authorization: Bearer <token>" / "Authorization: <token>" (the scheme
+	// is preserved so the redacted line still reads like a header).
+	{regexp.MustCompile(`(?i)(authorization)(["']?[ \t]*[:=][ \t]*["']?)((?:bearer|basic)[ \t]+)?([^\s"',}&]{4,})`), "${1}${2}${3}***"},
+	// A bare "Bearer <token>" / "Basic <token>" echo anywhere in the text.
+	{regexp.MustCompile(`(?i)\b(bearer|basic)[ \t]+[A-Za-z0-9._\-+/=]{6,}`), "${1} ***"},
+	// sk-… style keys (OpenAI / DeepSeek and look-alikes).
+	{regexp.MustCompile(`\bsk-[A-Za-z0-9_\-]{6,}`), "***"},
+	// "api_key": "xxx" / api-key=xxx / token: xxx / password: xxx
+	{regexp.MustCompile(`(?i)(api[-_ ]?key|apikey|access[-_ ]?token|token|secret|password)(["']?[ \t]*[:=][ \t]*["']?)([^\s"',}&]{4,})`), "${1}${2}***"},
+	// user:pass@host inside any URL.
+	{regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.\-]*://)[^/\s@]*@`), "${1}***@"},
+}
+
+// minRedactSecretLen guards the exact-value replacement: a very short "key"
+// would otherwise match (and destroy) unrelated substrings of the message.
+const minRedactSecretLen = 8
+
+// redactLLMSecrets masks credential-shaped substrings in s, plus any literal
+// occurrence of the given secrets (the API key actually used for the probe).
+func redactLLMSecrets(s string, secrets ...string) string {
+	if s == "" {
+		return s
+	}
+	for _, secret := range secrets {
+		if len(secret) >= minRedactSecretLen {
+			s = strings.ReplaceAll(s, secret, "***")
+		}
+	}
+	for _, rule := range llmRedactRules {
+		s = rule.re.ReplaceAllString(s, rule.repl)
+	}
+	return s
 }
 
 // parseLLMBaseURL parses a base URL for the direct LLM channel and reports

@@ -413,3 +413,85 @@ func TestLLMTestResultStripsUserinfo(t *testing.T) {
 		t.Fatalf("stored value is not valid JSON: %v", err)
 	}
 }
+
+// TestLLMTestResultRedactsUpstreamBody pins that an upstream error body which
+// echoes the API key is never persisted nor returned: it is scrubbed before it
+// reaches settings.llm.test_result (and therefore GET /api/settings/llm).
+func TestLLMTestResultRedactsUpstreamBody(t *testing.T) {
+	const key = "sk-super-secret-value-1234"
+	body := `{"error":{"message":"invalid api key: sk-super-secret-value-1234","type":"auth"}}`
+	srv := newProbeServer(401, body)
+	defer srv.Close()
+
+	svc := NewSettingService(newTestDB(t))
+	seedLLM(t, svc, srv.URL, key, "m")
+
+	_, err := svc.TestLLMChannel("", "", "")
+	te := asLLMTestError(t, err)
+	if strings.Contains(te.Message, key) || strings.Contains(te.Message, "secret-value") {
+		t.Errorf("returned message leaks the key: %q", te.Message)
+	}
+
+	raw, gerr := svc.Get(settingLLMTestResult)
+	if gerr != nil {
+		t.Fatalf("Get: %v", gerr)
+	}
+	if strings.Contains(raw, key) || strings.Contains(raw, "secret-value") {
+		t.Errorf("stored JSON leaks the key: %q", raw)
+	}
+
+	last, lerr := svc.LastLLMTest()
+	if lerr != nil || last == nil {
+		t.Fatalf("LastLLMTest = %v, %v", last, lerr)
+	}
+	if strings.Contains(last.Message, key) || strings.Contains(last.Message, "secret-value") {
+		t.Errorf("stored message leaks the key: %q", last.Message)
+	}
+}
+
+// TestLastLLMTestRedactsLegacyRows pins the read-side scrub: a row written
+// before redaction existed must not hand a key back through GET.
+func TestLastLLMTestRedactsLegacyRows(t *testing.T) {
+	svc := NewSettingService(newTestDB(t))
+	legacy := `{"ok":false,"at":"2026-01-01T00:00:00Z","fingerprint":"abc","model":"m",` +
+		`"base_url":"https://api.example.com/v1","latency_ms":0,` +
+		`"message":"upstream said: invalid api key sk-abcdef123456","suggestion":""}`
+	if err := svc.Set(settingLLMTestResult, legacy); err != nil {
+		t.Fatalf("Set: %v", err)
+	}
+	last, err := svc.LastLLMTest()
+	if err != nil || last == nil {
+		t.Fatalf("LastLLMTest = %v, %v", last, err)
+	}
+	if strings.Contains(last.Message, "sk-abcdef123456") {
+		t.Errorf("legacy message still leaks a key: %q", last.Message)
+	}
+}
+
+// TestRedactLLMSecrets pins the scrubber itself.
+func TestRedactLLMSecrets(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"invalid api key: sk-abcdef123456", "invalid api key: ***"},
+		{`Authorization: Bearer abcdef123456`, `Authorization: Bearer ***`},
+		{`{"api_key":"abcdef123456"}`, `{"api_key":"***"}`},
+		{`{"api_key": "abcdef123456"}`, `{"api_key": "***"}`},
+		{"token=abcdef123456&x=1", "token=***&x=1"},
+		{"dial https://user:pass@127.0.0.1:1/v1: refused", "dial https://***@127.0.0.1:1/v1: refused"},
+		{"nothing secret here", "nothing secret here"},
+		{"", ""},
+	}
+	for _, tc := range cases {
+		if got := redactLLMSecrets(tc.in); got != tc.want {
+			t.Errorf("redactLLMSecrets(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+
+	// The exact configured secret is masked even when it has no known shape.
+	if got := redactLLMSecrets("rejected key Zx9QvLm2Tp", "Zx9QvLm2Tp"); got != "rejected key ***" {
+		t.Errorf("exact-secret redaction = %q", got)
+	}
+	// A short "secret" must not be substituted (it would eat unrelated text).
+	if got := redactLLMSecrets("task failed", "sk"); got != "task failed" {
+		t.Errorf("short secret was substituted: %q", got)
+	}
+}
