@@ -1,7 +1,10 @@
 package handler
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -270,5 +273,90 @@ func TestSplitErrHint(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// planSplitFakeLLM points the direct HTTP channel at a local test server. It
+// implements llm.LLMConfigProvider, so the whole split path (including the
+// real request shape) runs without touching the network.
+type planSplitFakeLLM struct{ baseURL string }
+
+func (f planSplitFakeLLM) LLMConfig() (string, string, string, error) {
+	return f.baseURL, "k", "m", nil
+}
+
+// TestDecomposePlanIntoSteps_RetriesTransient404 is the regression test for
+// the split that used to die on a single upstream hiccup.
+//
+// Production shape: a gateway's edge answers 404 for one request it
+// mis-routed (nginx's default 404 page), the split treated 404 as terminal,
+// and the whole implementation plan collapsed into one coarse sub-task — even
+// though the very same client reached the very same URL successfully a minute
+// later. 404 is now a transient status: the split retries, and a plan that
+// comes back on the next attempt is decomposed normally.
+func TestDecomposePlanIntoSteps_RetriesTransient404(t *testing.T) {
+	var calls int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if atomic.AddInt32(&calls, 1) == 1 {
+			w.Header().Set("Content-Type", "text/html")
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("<html><head><title>404 Not Found</title></head>" +
+				"<body><center><h1>404 Not Found</h1></center><hr><center>nginx</center></body></html>"))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":` +
+			`"{\"subtasks\":[{\"title\":\"步骤一\",\"prompt\":\"做第一步\"},{\"title\":\"步骤二\",\"prompt\":\"做第二步\"}]}"` +
+			`}}]}`))
+	}))
+	defer srv.Close()
+
+	h := &WizardHandler{llm: llm.New(nil, planSplitFakeLLM{baseURL: srv.URL + "/v1"})}
+	job := planTestJob()
+	payload, stepsJSON := h.decomposePlanIntoSteps("req_x", "# 实施计划\n\n1. 一\n2. 二\n",
+		&model.Requirement{Title: "拆分重试"}, job)
+
+	if got := atomic.LoadInt32(&calls); got != 2 {
+		t.Fatalf("upstream calls = %d, want 2 (one 404, then one success)", got)
+	}
+	if payload == nil || len(payload.Subtasks) != 2 {
+		t.Fatalf("subtasks = %d, want 2 — a transient 404 must not collapse the split",
+			len(payload.Subtasks))
+	}
+	if stepsJSON == "" {
+		t.Error("stepsJSON = \"\", want the raw step JSON kept for provenance")
+	}
+}
+
+// TestDecomposePlanIntoSteps_FallbackReasonIsReadable pins that a degraded
+// split tells the reader WHAT failed instead of pasting the upstream error
+// page. The production case dumped nginx's default 404 HTML into the job log,
+// which buried the one useful fact — which URL was called.
+func TestDecomposePlanIntoSteps_FallbackReasonIsReadable(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte("<html><head><title>404 Not Found</title></head>" +
+			"<body><center><h1>404 Not Found</h1></center><hr><center>nginx</center></body></html>"))
+	}))
+	defer srv.Close()
+
+	h := &WizardHandler{llm: llm.New(nil, planSplitFakeLLM{baseURL: srv.URL + "/v1"})}
+	job := planTestJob()
+	h.decomposePlanIntoSteps("req_x", "# 实施计划\n\n1. 一\n", &model.Requirement{Title: "拆分降级"}, job)
+
+	lines, _, _ := job.Snapshot()
+	var joined string
+	for _, l := range lines {
+		joined += l.Content + "\n"
+	}
+	if !strings.Contains(joined, "404") {
+		t.Errorf("job log = %q, want it to name the status", joined)
+	}
+	if !strings.Contains(joined, srv.URL+"/v1/chat/completions") {
+		t.Errorf("job log = %q, want it to name the URL that was called", joined)
+	}
+	if strings.Contains(joined, "nginx") || strings.Contains(joined, "<html>") {
+		t.Errorf("job log = %q, want the upstream error page dropped", joined)
 	}
 }

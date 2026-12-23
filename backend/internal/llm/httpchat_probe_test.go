@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -286,5 +287,128 @@ func TestChannelErrorUnwrap(t *testing.T) {
 	}
 	if !strings.Contains(ce.Err.Error(), "connection refused") {
 		t.Errorf("underlying error = %v, want a connection-refused error", ce.Err)
+	}
+}
+
+// TestChannelErrorCarriesEffectiveURL pins that a failure knows WHICH url was
+// called. The base URL the operator configured plus the path the client
+// appended is the difference between "the gateway mis-routed this one request"
+// (retry it) and "the configured path is wrong" (fix the setting) — and only
+// the error itself carries that fact.
+func TestChannelErrorCarriesEffectiveURL(t *testing.T) {
+	srv := jsonServer(404, "<html>404 Not Found</html>")
+	defer srv.Close()
+
+	_, err := ProbeChannel(srv.URL+"/v1", "k", "m", 3*time.Second)
+	ce := asChannelError(t, err)
+	want := srv.URL + "/v1/chat/completions"
+	if ce.URL != want {
+		t.Errorf("URL = %q, want %q", ce.URL, want)
+	}
+}
+
+// TestIsTransientChannelError pins the retry policy of the direct channel.
+//
+// 404 is the load-bearing case: a gateway's edge can answer 404 for a request
+// it mis-routed, and that one response must not kill the whole operation.
+// A 401/403 (the key is wrong) and a 400 (the request is wrong) are NOT
+// transient — retrying them cannot change the outcome.
+func TestIsTransientChannelError(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"404 mis-routed edge", newChannelError(KindStatus, 404, "", nil, "x"), true},
+		{"429 rate limited", newChannelError(KindStatus, 429, "", nil, "x"), true},
+		{"500 upstream error", newChannelError(KindStatus, 500, "", nil, "x"), true},
+		{"502 bad gateway", newChannelError(KindStatus, 502, "", nil, "x"), true},
+		{"503 unavailable", newChannelError(KindStatus, 503, "", nil, "x"), true},
+		{"504 gateway timeout", newChannelError(KindStatus, 504, "", nil, "x"), true},
+		{"401 bad key", newChannelError(KindStatus, 401, "", nil, "x"), false},
+		{"403 forbidden", newChannelError(KindStatus, 403, "", nil, "x"), false},
+		{"400 bad request", newChannelError(KindStatus, 400, "", nil, "x"), false},
+		{"timeout", newChannelError(KindTimeout, 0, "", nil, "x"), true},
+		{"connect failure", newChannelError(KindConnect, 0, "", nil, "x"), true},
+		{"empty answer", newChannelError(KindEmpty, 0, "", nil, "x"), true},
+		{"decode failure", newChannelError(KindDecode, 0, "", nil, "x"), false},
+		{"not a channel error", errors.New("llm not configured: base_url and api_key required"), false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := IsTransientChannelError(tc.err); got != tc.want {
+				t.Errorf("IsTransientChannelError(%v) = %v, want %v", tc.err, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestDescribeChannelError pins the operator-facing rendering of a channel
+// failure: the status and the URL that was called, and NOT the upstream body.
+// A gateway's error page (nginx's default 404 HTML, for instance) is noise
+// that buries the one fact the reader needs.
+func TestDescribeChannelError(t *testing.T) {
+	srv := jsonServer(404, "<html><head><title>404 Not Found</title></head><body><center>nginx</center></body></html>")
+	defer srv.Close()
+
+	_, err := ProbeChannel(srv.URL+"/v1", "k", "m", 3*time.Second)
+	got := DescribeChannelError(err)
+	if !strings.Contains(got, "404") {
+		t.Errorf("description = %q, want it to name the status", got)
+	}
+	if !strings.Contains(got, srv.URL+"/v1/chat/completions") {
+		t.Errorf("description = %q, want it to name the URL that was called", got)
+	}
+	if strings.Contains(got, "nginx") || strings.Contains(got, "<html>") {
+		t.Errorf("description = %q, want the upstream body dropped", got)
+	}
+}
+
+// TestProbeChannelRetriesTransientFailure pins the probe's single retry.
+//
+// The probe's verdict is persisted as the channel's verified fingerprint, so
+// letting one mis-routed edge response condemn a healthy configuration would
+// make the settings badge lie about a channel that works.
+func TestProbeChannelRetriesTransientFailure(t *testing.T) {
+	var calls int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if atomic.AddInt32(&calls, 1) == 1 {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("<html><head><title>404 Not Found</title></head></html>"))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"OK"}}]}`))
+	}))
+	defer srv.Close()
+
+	res, err := ProbeChannel(srv.URL, "k", "m", 3*time.Second)
+	if err != nil {
+		t.Fatalf("ProbeChannel: %v", err)
+	}
+	if res.Reply != "OK" {
+		t.Errorf("reply = %q, want %q", res.Reply, "OK")
+	}
+	if got := atomic.LoadInt32(&calls); got != 2 {
+		t.Errorf("upstream calls = %d, want 2 (one 404, then one success)", got)
+	}
+}
+
+// TestProbeChannelDoesNotRetryConfigError pins the other half: a rejected key
+// is not transient, so the probe spends one request on it, not two.
+func TestProbeChannelDoesNotRetryConfigError(t *testing.T) {
+	var calls int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":"unauthorized"}`))
+	}))
+	defer srv.Close()
+
+	if _, err := ProbeChannel(srv.URL, "k", "m", 3*time.Second); err == nil {
+		t.Fatal("ProbeChannel succeeded, want the 401 to surface")
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Errorf("upstream calls = %d, want 1 (a 401 is not transient)", got)
 	}
 }

@@ -501,7 +501,7 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 		if isChannelTimeout(err) {
 			kind = KindTimeout
 		}
-		return "", nil, newChannelError(kind, 0, "", err, "llm http: request failed: %v", err)
+		return "", nil, withURL(newChannelError(kind, 0, "", err, "llm http: request failed: %v", err), url)
 	}
 	defer resp.Body.Close()
 
@@ -514,7 +514,7 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 		if isChannelTimeout(err) {
 			kind = KindTimeout
 		}
-		return "", nil, newChannelError(kind, 0, "", err, "llm http: read response: %v", err)
+		return "", nil, withURL(newChannelError(kind, 0, "", err, "llm http: read response: %v", err), url)
 	}
 
 	if resp.StatusCode != http.StatusOK {
@@ -524,13 +524,13 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 		if len(snippet) > 256 {
 			snippet = snippet[:256]
 		}
-		return "", nil, newChannelError(KindStatus, resp.StatusCode, strings.TrimSpace(snippet), nil,
-			"llm http: status %d: %s", resp.StatusCode, strings.TrimSpace(snippet))
+		return "", nil, withURL(newChannelError(KindStatus, resp.StatusCode, strings.TrimSpace(snippet), nil,
+			"llm http: status %d: %s", resp.StatusCode, strings.TrimSpace(snippet)), url)
 	}
 
 	var cr chatResponse
 	if err := json.Unmarshal(raw, &cr); err != nil {
-		return "", nil, newChannelError(KindDecode, 0, "", err, "llm http: decode response: %v", err)
+		return "", nil, withURL(newChannelError(KindDecode, 0, "", err, "llm http: decode response: %v", err), url)
 	}
 	if len(cr.Choices) == 0 {
 		// No choices at all — most often a model that doesn't support
@@ -541,8 +541,8 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 			snippet = snippet[:256]
 		}
 		log.Printf("[llm http] /chat/completions returned no choices: model=%q body=%s", model, snippet)
-		return "", nil, newChannelError(KindEmpty, 0, strings.TrimSpace(snippet), nil,
-			"llm http: empty response (no choices, body=%s)", strings.TrimSpace(snippet))
+		return "", nil, withURL(newChannelError(KindEmpty, 0, strings.TrimSpace(snippet), nil,
+			"llm http: empty response (no choices, body=%s)", strings.TrimSpace(snippet)), url)
 	}
 	content := cr.Choices[0].Message.Content
 	reasoning := cr.Choices[0].Message.ReasoningContent
@@ -577,10 +577,10 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 			}
 			log.Printf("[llm http] /chat/completions returned empty content: model=%q reasoning_len=%d body=%s",
 				model, len(reasoning), snippet)
-			return "", nil, newChannelError(KindEmpty, 0, strings.TrimSpace(snippet), nil,
+			return "", nil, withURL(newChannelError(KindEmpty, 0, strings.TrimSpace(snippet), nil,
 				"llm http: empty response (model returned empty content; "+
 					"if using a reasoning model like DeepSeek-R1, switch to a non-reasoning model — "+
-					"raw body=%s)", strings.TrimSpace(snippet))
+					"raw body=%s)", strings.TrimSpace(snippet)), url)
 		}
 	}
 	var usage *Usage

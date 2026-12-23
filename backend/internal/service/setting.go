@@ -416,6 +416,15 @@ func (s *SettingService) TestLLMChannel(overrideBaseURL, overrideAPIKey, overrid
 	return res, nil
 }
 
+// probeURL returns the URL the probe actually called: the effective request
+// URL when the channel error carries one, otherwise the configured base URL.
+func probeURL(ce *llm.ChannelError, baseURL string) string {
+	if ce != nil && ce.URL != "" {
+		return ce.URL
+	}
+	return baseURL
+}
+
 // llmTestErrorFrom turns a typed channel error into a user-facing code +
 // message + suggestion.
 func llmTestErrorFrom(err error, baseURL, model string) *LLMTestError {
@@ -448,10 +457,16 @@ func llmTestErrorFrom(err error, baseURL, model string) *LLMTestError {
 				Suggestion: "请检查 API Key 是否有效、是否与该 Base URL 匹配",
 			}
 		case ce.StatusCode == http.StatusNotFound:
+			// The upstream body is dropped here: a gateway that answers 404
+			// for a mis-routed request returns nginx's default error page, and
+			// pasting that HTML into the UI hides the fact that matters — the
+			// URL that was called.
+			msg := fmt.Sprintf("上游返回 404（请求地址 %s）", probeURL(ce, baseURL))
 			te = &LLMTestError{
-				Code:       "LLM_MODEL_NOT_FOUND",
-				Message:    fmt.Sprintf("上游返回 404: %s", body),
-				Suggestion: "Base URL 可能缺少 `/v1`（代码只补 `/chat/completions`），或模型名不存在",
+				Code:    "LLM_MODEL_NOT_FOUND",
+				Message: msg,
+				Suggestion: "Base URL 可能缺少 `/v1`（代码只补 `/chat/completions`），或模型名不存在；" +
+					"若该地址此前测试通过，多半是上游瞬时故障（已自动重试 1 次）",
 			}
 		default:
 			te = &LLMTestError{

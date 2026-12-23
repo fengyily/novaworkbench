@@ -495,3 +495,24 @@ func TestRedactLLMSecrets(t *testing.T) {
 		t.Errorf("short secret was substituted: %q", got)
 	}
 }
+
+// TestLLMTestError404NamesURLDropsBody pins what the settings page shows for
+// a 404. A gateway that answers 404 for a mis-routed request returns nginx's
+// default error page; pasting that HTML into the UI hides the one fact that
+// matters — the URL that was actually called.
+func TestLLMTestError404NamesURLDropsBody(t *testing.T) {
+	srv := newProbeServer(404, "<html><head><title>404 Not Found</title></head>"+
+		"<body><center><h1>404 Not Found</h1></center><hr><center>nginx</center></body></html>")
+	defer srv.Close()
+	svc := NewSettingService(newTestDB(t))
+	seedLLM(t, svc, srv.URL, "sk", "m")
+
+	_, err := svc.TestLLMChannel("", "", "")
+	te := asLLMTestError(t, err)
+	if !strings.Contains(te.Message, srv.URL+"/chat/completions") {
+		t.Errorf("message = %q, want it to name the URL that was called", te.Message)
+	}
+	if strings.Contains(te.Message, "nginx") || strings.Contains(te.Message, "<html>") {
+		t.Errorf("message = %q, want the upstream error page dropped", te.Message)
+	}
+}
