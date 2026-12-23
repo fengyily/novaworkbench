@@ -73,7 +73,10 @@ func (h *SettingHandler) GetLLM(w http.ResponseWriter, r *http.Request) {
 //
 // The body is optional and may carry UNSAVED form values (base_url / model /
 // api_key) to test before saving. An empty api_key means "use the stored
-// secret", so the page never has to know it.
+// secret", so the page never has to know it — but only for the STORED base
+// URL: a different base_url requires an explicitly typed key
+// (LLM_API_KEY_REQUIRED), so this route can never be used to hand the stored
+// key to an arbitrary address.
 func (h *SettingHandler) TestLLM(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		BaseURL string `json:"base_url"`

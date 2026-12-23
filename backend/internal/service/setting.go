@@ -333,11 +333,17 @@ func (s *SettingService) LLMVerified() (bool, *LLMTestResult, error) {
 // "fill the form → test → save" works. An empty override falls back to the
 // stored value; in particular an empty API key means "use the stored secret",
 // so the UI never has to know it.
+//
+// Security: the stored secret is only ever sent to the endpoint it was saved
+// for. Pointing the probe at a DIFFERENT base URL requires an explicitly typed
+// API key (LLM_API_KEY_REQUIRED), otherwise any caller of this endpoint could
+// have the backend hand the global key to an address of their choosing.
 func (s *SettingService) TestLLMChannel(overrideBaseURL, overrideAPIKey, overrideModel string) (*LLMTestResult, error) {
-	baseURL, apiKey, model, err := s.LLMConfig()
+	storedBaseURL, storedAPIKey, storedModel, err := s.LLMConfig()
 	if err != nil {
 		return nil, err
 	}
+	baseURL, apiKey, model := storedBaseURL, storedAPIKey, storedModel
 	if overrideBaseURL != "" {
 		baseURL = overrideBaseURL
 	}
@@ -353,6 +359,22 @@ func (s *SettingService) TestLLMChannel(overrideBaseURL, overrideAPIKey, overrid
 			Code:       "LLM_CONFIG_INCOMPLETE",
 			Message:    "Base URL 与 API Key 均为必填，直连 LLM 通道尚未激活",
 			Suggestion: "请先填写 Base URL 与 API Key，再点击「测试连接」",
+		}
+	}
+
+	if _, ok := parseLLMBaseURL(baseURL); !ok {
+		return nil, &LLMTestError{
+			Code:       "LLM_INVALID_BASE_URL",
+			Message:    "Base URL 必须是 http:// 或 https:// 开头的完整地址",
+			Suggestion: "例如 https://api.deepseek.com/v1（代码只补 /chat/completions）",
+		}
+	}
+
+	if overrideAPIKey == "" && storedAPIKey != "" && !sameLLMEndpoint(baseURL, storedBaseURL) {
+		return nil, &LLMTestError{
+			Code:       "LLM_API_KEY_REQUIRED",
+			Message:    "Base URL 与已保存的不同，已保存的 API Key 不会发往未保存的地址",
+			Suggestion: "请在 API Key 输入框中填写该地址对应的密钥后再测试；留空仅可用于测试已保存的 Base URL",
 		}
 	}
 
@@ -439,6 +461,38 @@ func llmTestErrorFrom(err error, baseURL, model string) *LLMTestError {
 		te.Message += "（模型名为空，由服务端默认决定；DeepSeek 官方要求必填）"
 	}
 	return te
+}
+
+// parseLLMBaseURL parses a base URL for the direct LLM channel and reports
+// whether it is usable: an absolute http(s) URL with a host. Anything else
+// (other schemes, relative paths, garbage) is rejected before a request is
+// built, so the probe can only ever speak plain HTTP(S).
+func parseLLMBaseURL(raw string) (*url.URL, bool) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return nil, false
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "http", "https":
+		return u, true
+	default:
+		return nil, false
+	}
+}
+
+// sameLLMEndpoint reports whether two base URLs address the same endpoint
+// (scheme + host + path, ignoring a trailing slash and letter case in the
+// scheme/host). It is deliberately strict — an unparsable URL is never
+// "the same" — because it gates whether the STORED API key may be sent.
+func sameLLMEndpoint(a, b string) bool {
+	ua, okA := parseLLMBaseURL(a)
+	ub, okB := parseLLMBaseURL(b)
+	if !okA || !okB {
+		return false
+	}
+	return strings.EqualFold(ua.Scheme, ub.Scheme) &&
+		strings.EqualFold(ua.Host, ub.Host) &&
+		strings.TrimRight(ua.Path, "/") == strings.TrimRight(ub.Path, "/")
 }
 
 // stripURLUserinfo removes any user:pass@ segment so credentials embedded in

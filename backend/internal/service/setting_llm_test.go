@@ -104,7 +104,8 @@ func TestTestLLMChannelSuccess(t *testing.T) {
 
 // TestTestLLMChannelOverrides pins the "test unsaved form values" contract:
 // an empty override falls back to the stored value (an empty API key means
-// "use the stored secret"), a non-empty one wins.
+// "use the stored secret" — but ONLY for the stored endpoint), a non-empty one
+// wins.
 func TestTestLLMChannelOverrides(t *testing.T) {
 	srv := newProbeServer(200, okBody)
 	defer srv.Close()
@@ -112,9 +113,20 @@ func TestTestLLMChannelOverrides(t *testing.T) {
 	svc := NewSettingService(newTestDB(t))
 	seedLLM(t, svc, "https://stored.invalid/v1", "sk-stored", "stored-model")
 
-	res, err := svc.TestLLMChannel(srv.URL, "", "override-model")
+	// A DIFFERENT base URL with no typed key must not receive the stored
+	// secret — the request is refused before any network call.
+	_, err := svc.TestLLMChannel(srv.URL, "", "override-model")
+	if te := asLLMTestError(t, err); te.Code != "LLM_API_KEY_REQUIRED" {
+		t.Errorf("code = %q, want LLM_API_KEY_REQUIRED", te.Code)
+	}
+	if srv.hits.Load() != 0 {
+		t.Errorf("upstream hits = %d, want 0 (the stored key must never leave for an unsaved address)", srv.hits.Load())
+	}
+
+	// An explicit API key override wins over the stored secret.
+	res, err := svc.TestLLMChannel(srv.URL, "sk-typed", "override-model")
 	if err != nil {
-		t.Fatalf("TestLLMChannel: %v", err)
+		t.Fatalf("TestLLMChannel (key override): %v", err)
 	}
 	if res.Model != "override-model" {
 		t.Errorf("model = %q, want override-model", res.Model)
@@ -122,19 +134,11 @@ func TestTestLLMChannelOverrides(t *testing.T) {
 	if res.BaseURL != srv.URL {
 		t.Errorf("base_url = %q, want the override %q", res.BaseURL, srv.URL)
 	}
-	if srv.lastAuth != "Bearer sk-stored" {
-		t.Errorf("authorization = %q, want the STORED key (empty override must not wipe it)", srv.lastAuth)
+	if srv.lastAuth != "Bearer sk-typed" {
+		t.Errorf("authorization = %q, want the typed key", srv.lastAuth)
 	}
 	if !strings.Contains(srv.lastBody, `"model":"override-model"`) {
 		t.Errorf("request body %q missing the overridden model", srv.lastBody)
-	}
-
-	// An explicit API key override wins over the stored secret.
-	if _, err := svc.TestLLMChannel(srv.URL, "sk-typed", ""); err != nil {
-		t.Fatalf("TestLLMChannel (key override): %v", err)
-	}
-	if srv.lastAuth != "Bearer sk-typed" {
-		t.Errorf("authorization = %q, want the typed key", srv.lastAuth)
 	}
 
 	// With no overrides at all the STORED base URL is used — here it is
@@ -143,6 +147,53 @@ func TestTestLLMChannelOverrides(t *testing.T) {
 	if _, err := svc.TestLLMChannel("", "", ""); err == nil {
 		t.Fatal("expected a failure against the unreachable stored base URL")
 	}
+}
+
+// TestTestLLMChannelStoredKeyEndpoint pins that the stored secret may only
+// travel to the endpoint it was saved for: the same endpoint spelled slightly
+// differently (trailing slash, host case) is fine, anything else needs a
+// typed key, and a non-http(s) base URL is rejected outright.
+func TestTestLLMChannelStoredKeyEndpoint(t *testing.T) {
+	srv := newProbeServer(200, okBody)
+	defer srv.Close()
+
+	t.Run("same endpoint may use the stored key", func(t *testing.T) {
+		svc := NewSettingService(newTestDB(t))
+		seedLLM(t, svc, srv.URL, "sk-stored", "m")
+		if _, err := svc.TestLLMChannel(srv.URL+"/", "", ""); err != nil {
+			t.Fatalf("TestLLMChannel: %v", err)
+		}
+		if srv.lastAuth != "Bearer sk-stored" {
+			t.Errorf("authorization = %q, want the stored key", srv.lastAuth)
+		}
+	})
+
+	t.Run("different endpoint without a typed key is refused", func(t *testing.T) {
+		svc := NewSettingService(newTestDB(t))
+		seedLLM(t, svc, srv.URL, "sk-stored", "m")
+		before := srv.hits.Load()
+		_, err := svc.TestLLMChannel(srv.URL+"/attacker", "", "")
+		if te := asLLMTestError(t, err); te.Code != "LLM_API_KEY_REQUIRED" {
+			t.Errorf("code = %q, want LLM_API_KEY_REQUIRED", te.Code)
+		}
+		if srv.hits.Load() != before {
+			t.Error("a request was made to the overridden endpoint")
+		}
+		if last, _ := svc.LastLLMTest(); last != nil {
+			t.Errorf("LastLLMTest = %+v, want nil (a refused probe writes nothing)", last)
+		}
+	})
+
+	t.Run("non-http base url is rejected", func(t *testing.T) {
+		svc := NewSettingService(newTestDB(t))
+		seedLLM(t, svc, srv.URL, "sk-stored", "m")
+		for _, bad := range []string{"file:///etc/passwd", "not a url", "ftp://example.com/v1"} {
+			_, err := svc.TestLLMChannel(bad, "sk-typed", "")
+			if te := asLLMTestError(t, err); te.Code != "LLM_INVALID_BASE_URL" {
+				t.Errorf("base_url %q: code = %q, want LLM_INVALID_BASE_URL", bad, te.Code)
+			}
+		}
+	})
 }
 
 // TestTestLLMChannelIncompleteConfig pins that an incomplete config fails

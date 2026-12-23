@@ -57,7 +57,9 @@ func mapServiceErr(err error) (int, string) {
 		strings.HasPrefix(msg, "LLM_EMPTY_RESPONSE"),
 		strings.HasPrefix(msg, "LLM_TIMEOUT"):
 		return http.StatusBadGateway, "LLM_PROBE_FAILED"
-	case strings.HasPrefix(msg, "LLM_CONFIG_INCOMPLETE"):
+	case strings.HasPrefix(msg, "LLM_CONFIG_INCOMPLETE"),
+		strings.HasPrefix(msg, "LLM_API_KEY_REQUIRED"),
+		strings.HasPrefix(msg, "LLM_INVALID_BASE_URL"):
 		return http.StatusBadRequest, "LLM_CONFIG_INCOMPLETE"
 
 	// 远端可达性
