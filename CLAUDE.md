@@ -335,6 +335,16 @@ UI 由 `ProjectDetail` 的 Review tab 以 `<ProjectCodeReview projectId={id} pro
 
 **Direct HTTP LLM channel** (`llm/httpchat.go` + `LLMConfigProvider`): lightweight tasks (title formatting, description regeneration) — OpenAI-compatible `/v1/chat/completions`. Configured via `GET/PUT /api/settings/llm`. **Skills injection** (`llm/inject_skills.go` `BuildSkillsBlock`): active `skills` rows → `--system-prompt` before each spawn. UI in `SettingsSkills.tsx`. **Remote execution**: see "Agent Servers" subsection above.
 
+**通道失败分类(2026-12-23)** —— 直连通道的每个失败都是带类型的 `*llm.ChannelError`(`Kind` = connect/timeout/status/decode/empty),**且带 `URL` 字段**(实际请求地址 = 配置的 base URL + 补上的 `/chat/completions`;不含凭据)。三个导出函数消费它:`llm.IsTransientChannelError`(该不该重试)、`llm.DescribeChannelError`(一行人话:状态码 + 请求地址,**不回显上游 body**)、`llm.ProbeChannel`(设置页「测试连接」,**瞬时失败自动重试 1 次** —— 探测结论会存成通道的「已验证」指纹,让一次误路由就把健康配置判死会让徽章说谎)。
+
+**404 是瞬时状态,不是终态** —— 网关的 edge 会为**它自己误路由的那一次**请求回 404(实测:某网关对 `/v1/chat/completions` 回了一次 nginx 默认 404 页,而同一个客户端一分钟后打同一个 URL 就成功了 —— 路径是对的,那一次响应不是)。所以 `IsTransientChannelError` 把 404/408/429/5xx 都算可重试。代价有界:404 立刻返回,重试只花几秒;真正的 Base URL 配错时,最终消息仍然把**调用过的 URL** 摆出来。
+
+**拆分(decomposing)路径的重试与降级**(`handler/wizard_coding_plan.go` `decomposePlanIntoSteps`)—— 实施计划→子任务的解析走直连通道,**没有 claude CLI 兜底**(CLI 太慢)。失败按上面这套分类决定重试:瞬时错误重试至多 `splitRetryMax=3` 次(1s/2s 退避,总预算 `splitRetryBudget=10m`),**配置类错误**(`llm not configured: base_url and api_key required`)直接终态。降级时 job 日志写的是 `describeSplitErr(err)` 的**人话版本**(状态码 + 请求地址,不再贴 nginx 的 HTML 错误页 —— 那页噪声把唯一有用的信息埋掉了);上游原始错误仍然进服务端日志。降级语义不变:整份计划作为 1 个子任务派发,绝不卡在 0 个子任务。
+
+**「跳过 AI 整理」开关的两个入口(2026-12-23)** —— 直连通道的「整理」那一环(`GenerateDescriptionAndTitle` → `formatAndTitleViaHTTP`:结构化 Markdown + 提炼标题,一次 LLM 往返)有**两个**入口:`POST /api/requirements` 与 `PUT /api/requirements/{id}`,**都由 `skip_organize` 显式驱动**(`false` = 跑,`true`/缺省 = 原样存)。**`Update` 曾经不认这个字段**,于是「跳过 AI 整理」是个死开关:新建表单在挂载时就预建了一条**草稿行**(粘贴图片需要宿主行),提交走的是 `Update`,整理那一环从来没跑过 —— 用户把「跳过 AI 整理」关掉,LLM 依然一次没被调用。现在 `Update` 也认 `skip_organize=false`(缺省仍原样存,**编辑表单因此永远不会被改写**);整理失败只记日志、不影响保存(与 `Create` 同一姿态)。草稿行本身仍以 `skip_organize: true` 建 —— 它只有占位描述,整理必须发生在**提交那一刻的真实文本**上。
+
+**图片占位符跨 LLM 往返**(`llm/attach_markers.go`)—— 描述里的粘贴截图是 `![image](nova://attachment/<id>)`。整理那一环的任务是「把散文重排成模板」,模型**会顺手吃掉它看不懂的行内引用**,而丢掉的截图比排版不完美更严重(用户粘它正是因为文字承载不了那个信息)。所以请求前把占位符换成编号哨兵(`[[ATTACH_1]]`,并追加一句「必须原样保留」),回来后再还原:留下的原位换回,**被模型丢掉的补到文末**,模型自己编出来的残留哨兵清掉。
+
 ### SSE + JobStore streaming pattern
 
 Two distinct ways AI/long-running output reaches the browser, both under `text/event-stream`:

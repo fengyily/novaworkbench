@@ -4,6 +4,7 @@ import { claudeApi, codingRecoveryApi, type ClaudeConfigItem, type ModelEntry } 
 import { errorMessage } from '../utils/errMsg';
 import { fmtTime } from '../utils/intl';
 import './SettingsClaude.css';
+import TestResult from '../components/TestResult';
 
 interface ConfigForm {
   name: string;
@@ -276,12 +277,18 @@ export default function SettingsClaude() {
                   </button>
                   {testResults[c.id] && (
                     testResults[c.id].ok ? (
-                      <span className="test-result test-result--ok">{t('settings.claude.testSuccess', { model: (testResults[c.id] as { ok: true; model?: string }).model ?? '' })}</span>
+                      <TestResult tone="ok" inline>
+                        {t('settings.claude.testSuccess', { model: (testResults[c.id] as { ok: true; model?: string }).model ?? '' })}
+                      </TestResult>
                     ) : (
-                      <details className="test-result test-result--err">
-                        <summary>{t('settings.claude.testFailed', { code: (testResults[c.id] as { ok: false; code: string; message: string }).code })}</summary>
-                        <pre>{(testResults[c.id] as { ok: false; code: string; message: string }).message}</pre>
-                      </details>
+                      <TestResult
+                        tone="error"
+                        inline
+                        detail={(testResults[c.id] as { ok: false; message: string }).message}
+                        detailLabel={t('common.actions.details')}
+                      >
+                        {t('settings.claude.testFailed', { code: (testResults[c.id] as { ok: false; code: string }).code })}
+                      </TestResult>
                     )
                   )}
                 </td>

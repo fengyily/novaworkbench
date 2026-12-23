@@ -42,6 +42,7 @@ export const common = {
     back: 'Back',
     skip: 'Skip',
     done: 'Done',
+    details: 'Details',
   },
   fields: {
     name: 'Name',

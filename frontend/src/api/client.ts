@@ -1820,6 +1820,12 @@ export const requirementsApi = {
     skip_analysis?: boolean;
     kind?: Kind;
     skip_design?: boolean;
+    // skip_organize: when explicitly false, the backend runs the
+    // LLM-organized markdown pass (structured body + distilled title) on the
+    // description being saved. Omit it (nil) to store the text verbatim —
+    // the edit form relies on that, so a manual edit is never rewritten
+    // behind the user's back.
+    skip_organize?: boolean;
     project_id?: string;
     launch?: LaunchSpec;
   }) =>
@@ -3194,16 +3200,37 @@ export const claudeApi = {
 
 // Direct HTTP LLM channel config (OpenAI-compatible, e.g. DeepSeek). Used for
 // lightweight tasks like requirement title distillation — bypasses claude CLI.
+export interface LLMTestResult {
+  ok: boolean;
+  at: string;
+  fingerprint: string;
+  model: string;
+  base_url: string;
+  latency_ms: number;
+  /** Success: a sample of the model's reply. Failure: the error message. */
+  message: string;
+  suggestion: string;
+  usage?: { prompt_tokens: number; completion_tokens: number; model: string };
+}
 export interface LLMConfig {
   base_url: string;
   api_key_set: boolean;
   api_key_preview: string;
   model: string;
+  /** True only while the stored config is exactly the one that passed the last test. */
+  verified: boolean;
+  /** Most recent connectivity-test result; null when never tested. */
+  last_test?: LLMTestResult | null;
 }
 export const llmApi = {
   get: () => api.get<LLMConfig>('/api/settings/llm'),
   update: (data: { base_url: string; api_key?: string; model: string; clear_api_key?: boolean }) =>
     api.put<LLMConfig>('/api/settings/llm', data),
+  // Probes the channel with one real chat completion. Unsent form values may be
+  // passed to test before saving; omit api_key to use the stored secret.
+  // On failure this throws an ApiError carrying code / detail / suggestion.
+  test: (data?: { base_url?: string; api_key?: string; model?: string }) =>
+    api.post<LLMTestResult>('/api/settings/llm/test', data ?? {}),
 };
 
 // Sub-task execution policy. concurrency is applied PER PROJECT (each project

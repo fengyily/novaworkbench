@@ -9,6 +9,7 @@ import {
 import { fmtDateTime } from '../utils/intl';
 import AgentWorktreeSetting from './AgentWorktreeSetting';
 import './SettingsAgentServers.css';
+import TestResult from '../components/TestResult';
 
 // Status badge colors mirror the wizard/preflight pattern (CSS in index.css).
 const statusBadge: Record<AgentServer['status'], string> = {
@@ -764,12 +765,15 @@ function ServerCard({
         </div>
         {testResult && (
           testResult.ok ? (
-            <span className="test-result test-result--ok">{t('settings.agentServersPage.testSuccess', { version: testResult.version ?? '' })}</span>
+            <TestResult tone="ok">{t('settings.agentServersPage.testSuccess', { version: testResult.version ?? '' })}</TestResult>
           ) : (
-            <details className="test-result test-result--err">
-              <summary>{t('settings.agentServersPage.testFailed', { code: testResult.code })}</summary>
-              <pre>{testResult.message}</pre>
-            </details>
+            <TestResult
+              tone="error"
+              detail={testResult.message}
+              detailLabel={t('common.actions.details')}
+            >
+              {t('settings.agentServersPage.testFailed', { code: testResult.code })}
+            </TestResult>
           )
         )}
       </div>

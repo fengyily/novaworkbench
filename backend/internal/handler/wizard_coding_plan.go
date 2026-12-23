@@ -376,6 +376,26 @@ func splitBudgetExhausted(elapsed, perAttempt, budget time.Duration) bool {
 	return elapsed+perAttempt > budget
 }
 
+// describeSplitErr renders a step-extraction failure for the job log.
+//
+// A channel error goes through llm.DescribeChannelError: one sentence naming
+// the status and the URL that was called. The upstream body is dropped on
+// purpose — nginx's default 404 page (what a mis-routed gateway answers
+// with) is noise that buries the one fact the reader needs.
+//
+// A configuration error gets the one pointer the operator can act on: the
+// split path depends on the direct LLM channel, so an unconfigured channel is
+// a settings problem, not a transient hiccup.
+func describeSplitErr(err error) string {
+	if err == nil {
+		return "未知错误"
+	}
+	if strings.Contains(strings.ToLower(err.Error()), "llm not configured") {
+		return "直连 LLM 通道未配置（Base URL / API Key 未填）——任务拆分依赖该通道，请在 设置→LLM 配置后点「测试连接」"
+	}
+	return llm.DescribeChannelError(err)
+}
+
 // splitErrHint returns an actionable hint for a degradation reason, or "".
 // Only timeouts get a hint: for every other failure there is nothing the
 // operator can do but retry.
@@ -421,13 +441,25 @@ func (h *WizardHandler) decomposePlanIntoSteps(
 	}
 
 	// isRetryableSplitErr decides whether a failure from ExtractStepsFromPlan is
-	// worth retrying. Whitelist (not blacklist) — anything not explicitly a
-	// transient network/server-side hiccup is treated as terminal so config
-	// errors (e.g. "llm not configured: base_url and api_key required") short-
-	// circuit instead of wasting 90s of timeout + backoff on a problem that
-	// won't fix itself.
-	isRetryableSplitErr := func(errStr string) bool {
-		s := strings.ToLower(errStr)
+	// worth retrying.
+	//
+	// Typed channel errors carry their own classification
+	// (llm.IsTransientChannelError): timeouts, connection failures, rate
+	// limits and transient upstream statuses — including 404, which a
+	// gateway's edge can answer for a request it mis-routed. A wrong Base URL
+	// also answers 404, but that costs seconds rather than minutes (the 404
+	// comes back immediately) and the final message still names the URL that
+	// was called.
+	//
+	// Errors that never reached the channel (e.g. "llm not configured: base_url
+	// and api_key required") stay terminal: they cannot fix themselves, so
+	// retrying them only burns the phase budget. The substring list below is
+	// the fallback for those — it is the only signal they carry.
+	isRetryableSplitErr := func(err error) bool {
+		if llm.IsTransientChannelError(err) {
+			return true
+		}
+		s := strings.ToLower(err.Error())
 		return strings.Contains(s, "context deadline exceeded") ||
 			strings.Contains(s, "connection refused") ||
 			strings.Contains(s, "connection reset") ||
@@ -436,6 +468,8 @@ func (h *WizardHandler) decomposePlanIntoSteps(
 			strings.Contains(s, "status 502") ||
 			strings.Contains(s, "status 503") ||
 			strings.Contains(s, "status 504") ||
+			strings.Contains(s, "status 404") ||
+			strings.Contains(s, "status 429") ||
 			strings.Contains(s, "empty response")
 	}
 
@@ -451,19 +485,21 @@ func (h *WizardHandler) decomposePlanIntoSteps(
 		// 用完即清，避免重试传输错误时把过期的 parse feedback 一起塞进去。
 		feedback = ""
 		if err != nil {
-			errStr := err.Error()
+			// The raw error goes to the server log; the job stream gets the
+			// readable rendering, so a gateway error page never lands in the
+			// user's job log.
 			log.Printf("[coding-plan] %s: step extraction attempt %d/%d failed: %v", reqID, attempt, splitRetryMax, err)
-			if !isRetryableSplitErr(errStr) {
-				return fallback(errStr)
+			if !isRetryableSplitErr(err) {
+				return fallback(describeSplitErr(err))
 			}
 			if attempt == splitRetryMax {
-				return fallback(fmt.Sprintf("重试 %d 次后仍失败：%s", splitRetryMax, errStr))
+				return fallback(fmt.Sprintf("重试 %d 次后仍失败：%s", splitRetryMax, describeSplitErr(err)))
 			}
 			// Budget check BEFORE burning another full timeout.
 			if splitBudgetExhausted(time.Since(start), perAttempt, splitRetryBudget) {
 				return fallback(fmt.Sprintf("步骤解析超过总预算 %s（已用 %s）", splitRetryBudget, time.Since(start).Round(time.Second)))
 			}
-			job.Append(store.LogLine{Type: "message", Content: fmt.Sprintf("🔄 步骤解析第 %d/%d 次重试（上次错误：%s）", attempt+1, splitRetryMax, truncateForLog(errStr, 120))})
+			job.Append(store.LogLine{Type: "message", Content: fmt.Sprintf("🔄 步骤解析第 %d/%d 次重试（上次错误：%s）", attempt+1, splitRetryMax, truncateForLog(describeSplitErr(err), 120))})
 			// Exponential backoff: 1s, 2s, 4s (only sleeps 1s + 2s because the third
 			// attempt is the last and has nowhere to wait for).
 			time.Sleep(splitRetryBaseDelay << (attempt - 1))

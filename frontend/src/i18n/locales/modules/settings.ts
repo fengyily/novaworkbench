@@ -243,7 +243,7 @@ export const settings = {
   },
   llm: {
     title: '直连 LLM 配置',
-    desc: '配置 OpenAI 兼容的直连 LLM 通道（如 DeepSeek）。仅用于需求标题提炼，不经 Claude CLI，响应更快。Base URL 与 API Key 均填写后通道才激活；调用失败时回退为需求内容首行截断，不影响需求创建。',
+    desc: '配置 OpenAI 兼容的直连 LLM 通道（如 DeepSeek），不经 Claude CLI，响应更快。用于需求整理与标题提炼、想法转需求、开发/子任务报告归档为知识、PDF 文本整饰、文本生成 Mermaid 架构图、实施计划拆步骤、技术方案拆子需求、commit message 与 PR 标题，以及 Review 报告结构化解析兜底。Base URL 与 API Key 均填写后通道才激活；多数调用失败时会静默降级（如标题回退为内容首行），因此建议先点「测试连接」确认通道可用。',
     loading: '加载中...',
     keyLabel: 'API Key',
     keyPlaceholderSet: '已设置（{{preview}}）— 留空保持不变',
@@ -261,6 +261,17 @@ export const settings = {
     savedAt: '已保存 · {{time}}',
     clearKey: '清除 Key',
     clearConfirm: '确定清除已保存的 API Key 吗？清除后 LLM 通道将不可用，需求标题将回退为内容首行截断。',
+    test: '🔌 测试连接',
+    testing: '测试中…',
+    testOk: '连接成功：模型 {{model}}，耗时 {{latency}}，回复：{{reply}}',
+    testFailed: '验证失败：{{code}}',
+    testNotRun: '未发起测试：{{code}}',
+    verified: '已验证 · {{time}} · {{model}} · {{latency}}',
+    unverified: '未验证',
+    stale: '配置已变更，需重新测试',
+    failed: '上次测试失败',
+    latency: '{{ms}}ms',
+    testScopeHint: '测试只覆盖「认证 + 端点 + 模型 + 响应结构」（发起一次真实对话请求），不承诺长任务或大输出也一定成功。',
   },
   // effort: the reasoning-depth policy (claude CLI --effort) applied to
   // every claude run. The per-stage defaults are the product's numbers:

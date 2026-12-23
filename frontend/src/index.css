@@ -87,6 +87,10 @@
   --color-warning-deep: #b45309;
   --color-error-soft: #fee2e2;
   --color-error-deep: #dc2626;
+  /* Error text on a lightly tinted fill. #dc2626 lands at ~4.4:1 on the
+     9% tint `.test-result` paints, just under AA for body text; this
+     darker step clears it (~6:1) while staying in the same hue. */
+  --color-error-ink: #B91C1C;
 
   font-family: var(--font-sans);
   font-size: 14px;
@@ -1496,6 +1500,122 @@ select.form-input { cursor: pointer; }
   margin-bottom: 16px;
   font-size: 14px;
 }
+
+/* ── Connectivity-test result (shared "signal line") ──────────────────
+   One vocabulary for every "did the channel answer?" readout: the direct
+   LLM probe, Claude configs, Agent servers, platform tokens. Before this
+   existed each page invented its own (grey hint text, an undefined
+   `.test-result`, a pill, a banner) and none of them carried the status.
+
+   The tone IS the message: dot + left rail + tinted band + text all come
+   from one custom-property triple, so the same sentence reads green / red
+   / amber / indigo depending on the outcome:
+     --ok       the probe ran and the channel answered
+     --error    the probe ran and the channel (or the network) failed
+     --warning  the probe never ran — the request was rejected up front
+     --pending  a probe is in flight
+   Pair with components/TestResult.tsx; block by default, `--inline` for
+   table rows and action rows. */
+.test-result {
+  --test-result-tone: var(--color-text-muted);
+  --test-result-deep: var(--color-text-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--test-result-tone);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--test-result-tone) 9%, var(--color-surface));
+  color: var(--test-result-deep);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.test-result--ok      { --test-result-tone: var(--color-success); --test-result-deep: var(--color-success-deep); }
+.test-result--error   { --test-result-tone: var(--color-error);   --test-result-deep: var(--color-error-ink); }
+.test-result--warning { --test-result-tone: var(--color-warning); --test-result-deep: var(--color-warning-deep); }
+.test-result--pending { --test-result-tone: var(--color-primary); --test-result-deep: var(--color-text-secondary); }
+
+.test-result-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--test-result-tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--test-result-tone) 22%, transparent);
+}
+.test-result--pending .test-result-dot { animation: test-result-pulse 1.2s ease-in-out infinite; }
+@keyframes test-result-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .test-result--pending .test-result-dot { animation: none; }
+}
+
+.test-result-body { min-width: 0; }
+.test-result-text { font-weight: 500; overflow-wrap: anywhere; }
+.test-result-hint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.test-result-detail { margin-top: 6px; }
+.test-result-detail summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.85;
+}
+.test-result-detail pre,
+pre.test-result-detail {
+  margin-top: 6px;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Inline variant: a pill that sits next to the button that ran the test.
+   Success is short and stays a pill; a failure can be a whole sentence,
+   so it becomes a compact wrapping banner instead of stretching the row. */
+.test-result--inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 0;
+  padding: 2px 10px 2px 8px;
+  border-left: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.test-result--inline .test-result-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 0;
+  box-shadow: none;
+}
+.test-result--inline.test-result--error,
+.test-result--inline.test-result--warning {
+  align-items: flex-start;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--test-result-tone) 40%, transparent);
+  border-radius: var(--radius-sm);
+}
+.test-result--inline.test-result--error .test-result-dot,
+.test-result--inline.test-result--warning .test-result-dot { margin-top: 5px; }
+
 /* Default actions row sits flush-right on desktop, primary on top on
    mobile (column-reverse so the call to action lands in the thumb
    zone above the cancel button). `.btn-row-2col` (defined earlier in

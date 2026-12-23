@@ -254,6 +254,36 @@ func (h *RequirementHandler) Update(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "INVALID", "invalid kind: "+req.Kind)
 		return
 	}
+	// The LLM-organized pass is opt-in per request, exactly as on Create:
+	// skip_organize=false means "run the organizer on what I am sending".
+	//
+	// This used to live on Create only, which made the 「跳过 AI 整理」 toggle
+	// dead: the create form mints a draft row on mount (so pasted images have
+	// an owner) and submits through Update, and Update never organized — the
+	// LLM was not called even with the toggle turned off. The draft row is
+	// created with a placeholder description, so the organizer MUST run on the
+	// submitted text, not on the draft.
+	//
+	// A nil skip_organize (the edit form, every other caller) keeps the
+	// previous behavior: store the text verbatim.
+	var httpUsage *llm.Usage
+	if h.llm != nil && req.SkipOrganize != nil && !*req.SkipOrganize && strings.TrimSpace(req.Description) != "" {
+		markdown, title, usage, err := h.llm.GenerateDescriptionAndTitle(req.Description, req.Kind)
+		switch {
+		case err != nil:
+			// Same posture as Create: an unavailable organizer must not fail
+			// the save. The raw text and the caller's title stand.
+			log.Printf("[requirement] GenerateDescriptionAndTitle failed on update: %v — keeping raw content", err)
+		case markdown == "" || title == "":
+			if markdown != "" {
+				req.Description = markdown
+			}
+		default:
+			req.Description = markdown
+			req.Title = title
+		}
+		httpUsage = usage
+	}
 	item, err := h.svc.Update(r.PathValue("id"), req)
 	if err != nil {
 		// A missing row is a client-recoverable condition, not a server bug:
@@ -267,6 +297,21 @@ func (h *RequirementHandler) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		writeError(w, 500, "INTERNAL", err.Error())
 		return
+	}
+	// Record the organizer's token usage — same step as Create's pass, so the
+	// usage dashboard tells one story for "the requirement was organized".
+	if httpUsage != nil && h.usageSvc != nil {
+		u := model.TokenUsage{
+			RequirementID: item.ID,
+			ProjectID:     item.ProjectID,
+			Step:          "requirement_create",
+			Model:         httpUsage.Model,
+			InputTokens:   httpUsage.PromptTokens,
+			OutputTokens:  httpUsage.CompletionTokens,
+		}
+		if rerr := h.usageSvc.Record(u); rerr != nil {
+			log.Printf("[requirement] record usage for %s failed: %v (ignored)", item.ID, rerr)
+		}
 	}
 	// When the update carries a launch spec and the requirement is still in
 	// draft state, dispatch the launch immediately (same path as Create).

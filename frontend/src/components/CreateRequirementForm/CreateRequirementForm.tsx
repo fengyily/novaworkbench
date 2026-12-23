@@ -371,6 +371,13 @@ export function CreateRequirementForm({
             skip_analysis: skipAnalysis,
             kind,
             skip_design: skipDesign,
+            // The organizer's opt-in. The submit lands on the DRAFT row
+            // (minted on mount so pasted images have an owner), and the
+            // draft was created with a placeholder description — so the
+            // organized pass has to run HERE, on the submitted text.
+            // Without this the 「跳过 AI 整理」 toggle was dead: the LLM was
+            // never called even with the toggle turned off.
+            skip_organize: skipOrganize,
             project_id: projectId || undefined,
             launch: launchSpec ?? undefined,
           });
@@ -378,9 +385,7 @@ export function CreateRequirementForm({
           // The draft row disappeared between mount and submit (deleted in
           // another tab, or this page outlived a database switch/restart).
           // The user's text only exists in this form at this point, so
-          // recreate the row rather than failing the submit. skip_organize
-          // mirrors the draft path — Update never ran the organizer, so the
-          // fallback must not silently rewrite what the user typed either.
+          // recreate the row rather than failing the submit.
           if (!isRequirementNotFound(err)) throw err;
           created = await requirementsApi.create({
             project_id: projectId,
@@ -389,7 +394,7 @@ export function CreateRequirementForm({
             kind,
             skip_analysis: skipAnalysis,
             skip_design: skipDesign,
-            skip_organize: true,
+            skip_organize: skipOrganize,
             launch: launchSpec ?? undefined,
           });
         }

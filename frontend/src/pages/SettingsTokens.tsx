@@ -3,8 +3,9 @@ import { useBusyFlag } from '../utils/useBusyFlag';
 import { useTranslation } from 'react-i18next';
 import { platformApi, type PlatformToken, type GeneratedGPGKey } from '../api/client';
 import { errorMessage } from '../utils/errMsg';
-import { IconPlug, IconRefresh, IconCog, IconTrash, IconCheck } from '../components/icons';
+import { IconPlug, IconRefresh, IconCog, IconTrash } from '../components/icons';
 import GeneratedGPGKeyModal from '../components/GeneratedGPGKeyModal';
+import TestResult from '../components/TestResult';
 import './Settings.css';
 
 const platformLabels: Record<string, string> = {
@@ -481,23 +482,22 @@ export default function SettingsTokens() {
                     const r = testResults[tok.id] as { ok: true; username?: string | null };
                     const username = r.username ?? null;
                     return (
-                      <span className="token-test-pill">
-                        <IconCheck />
+                      <TestResult tone="ok" inline>
                         {username ? `@${username}` : t('settings.tokens.testSuccessNoUser', { platform: tok.platform })}
-                      </span>
+                      </TestResult>
                     );
                   })()}
                   {testResults[tok.id] && !testResults[tok.id].ok && (() => {
                     const r = testResults[tok.id] as { ok: false; code: string; message: string };
                     return (
-                      <div className="token-test-banner" role="alert">
+                      <TestResult tone="error" inline role="alert">
                         <strong>{r.code}</strong>
                         {' · '}
                         {r.message}
-                        <button className="btn-link token-test-banner-retry" onClick={() => handleTest(tok.id)}>
+                        <button className="btn-link token-test-retry" onClick={() => handleTest(tok.id)}>
                           {t('settings.tokens.retryTest')}
                         </button>
-                      </div>
+                      </TestResult>
                     );
                   })()}
                 </td>

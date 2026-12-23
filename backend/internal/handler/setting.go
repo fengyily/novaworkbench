@@ -2,6 +2,8 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -26,21 +28,87 @@ type LLMConfigResponse struct {
 	APIKeySet     bool   `json:"api_key_set"`
 	APIKeyPreview string `json:"api_key_preview"`
 	Model         string `json:"model"`
+	// Verified reports whether the CURRENT stored config is exactly the one
+	// that passed the last "测试连接". It is informational only — an unverified
+	// channel is never blocked from serving real calls.
+	Verified bool `json:"verified"`
+	// LastTest is the most recent probe result (null when never tested).
+	LastTest *service.LLMTestResult `json:"last_test"`
 }
 
-// GetLLM returns the current direct LLM channel configuration (key masked).
-func (h *SettingHandler) GetLLM(w http.ResponseWriter, r *http.Request) {
+// llmResponse assembles the masked config + verification state. Shared by
+// GetLLM and UpdateLLM so both answer with the same shape.
+func (h *SettingHandler) llmResponse() (LLMConfigResponse, error) {
 	baseURL, apiKey, model, err := h.svc.LLMConfig()
 	if err != nil {
-		writeError(w, 500, "INTERNAL", err.Error())
-		return
+		return LLMConfigResponse{}, err
 	}
-	writeJSON(w, 200, LLMConfigResponse{
+	verified, last, err := h.svc.LLMVerified()
+	if err != nil {
+		return LLMConfigResponse{}, err
+	}
+	return LLMConfigResponse{
 		BaseURL:       baseURL,
 		APIKeySet:     apiKey != "",
 		APIKeyPreview: service.MaskToken(apiKey),
 		Model:         model,
-	})
+		Verified:      verified,
+		LastTest:      last,
+	}, nil
+}
+
+// GetLLM returns the current direct LLM channel configuration (key masked).
+func (h *SettingHandler) GetLLM(w http.ResponseWriter, r *http.Request) {
+	resp, err := h.llmResponse()
+	if err != nil {
+		writeError(w, 500, "INTERNAL", err.Error())
+		return
+	}
+	writeJSON(w, 200, resp)
+}
+
+// TestLLM probes the direct LLM channel with ONE real chat completion — the
+// same code path every business call takes — so "测试通过" genuinely means
+// "调用可用".
+//
+// The body is optional and may carry UNSAVED form values (base_url / model /
+// api_key) to test before saving. An empty api_key means "use the stored
+// secret", so the page never has to know it — but only for the STORED base
+// URL: a different base_url requires an explicitly typed key
+// (LLM_API_KEY_REQUIRED), so this route can never be used to hand the stored
+// key to an arbitrary address.
+func (h *SettingHandler) TestLLM(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BaseURL string `json:"base_url"`
+		APIKey  string `json:"api_key"`
+		Model   string `json:"model"`
+	}
+	// An empty body is valid (test the stored config); only malformed JSON is rejected.
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, 400, "INVALID", "Invalid JSON: "+err.Error())
+		return
+	}
+
+	res, err := h.svc.TestLLMChannel(req.BaseURL, req.APIKey, req.Model)
+	if err == nil {
+		writeJSON(w, 200, res)
+		return
+	}
+
+	var te *service.LLMTestError
+	if !errors.As(err, &te) {
+		writeError(w, 500, "INTERNAL", err.Error())
+		return
+	}
+	// mapServiceErr owns the HTTP status (prefix convention); the envelope code
+	// keeps the specific code because mapServiceErr collapses several LLM_*
+	// prefixes into "LLM_PROBE_FAILED" and the UI shows the real one.
+	status, _ := mapServiceErr(err)
+	if te.Suggestion != "" {
+		writeErrorSuggestion(w, status, te.Code, te.Message, te.Suggestion)
+		return
+	}
+	writeError(w, status, te.Code, te.Message)
 }
 
 // GitSyncConfigResponse is the API shape for the architect-design stage's hard
@@ -358,18 +426,15 @@ func (h *SettingHandler) UpdateLLM(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 500, "INTERNAL", err.Error())
 		return
 	}
-	// Re-read so the response reflects the persisted state (key still masked).
-	baseURL, apiKey, model, err := h.svc.LLMConfig()
+	// Re-read so the response reflects the persisted state (key still masked)
+	// and the fresh verification state — saving a changed config makes the
+	// previous passing test stale, which the fingerprint comparison detects.
+	resp, err := h.llmResponse()
 	if err != nil {
 		writeError(w, 500, "INTERNAL", err.Error())
 		return
 	}
-	writeJSON(w, 200, LLMConfigResponse{
-		BaseURL:       baseURL,
-		APIKeySet:     apiKey != "",
-		APIKeyPreview: service.MaskToken(apiKey),
-		Model:         model,
-	})
+	writeJSON(w, 200, resp)
 }
 
 // AgentWorktreeResponse is the API shape for the Agent Server work root.

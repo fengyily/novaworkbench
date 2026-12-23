@@ -922,6 +922,12 @@ func main() {
 	// lightweight tasks (requirement title distillation). Bypasses claude CLI.
 	mux.HandleFunc("GET /api/settings/llm", settingH.GetLLM)
 	mux.HandleFunc("PUT /api/settings/llm", settingH.UpdateLLM)
+	// Connectivity probe for the direct channel — one real chat completion
+	// through the same code path the business calls use. Gated by
+	// "setting.llm": unlike GET/PUT (which never expose the secret), this
+	// route makes the backend POST to a caller-supplied address, so it is
+	// restricted to accounts that may manage the channel in the first place.
+	mux.HandleFunc("POST /api/settings/llm/test", middleware.RequirePermission(aclSvc, "setting.llm")(http.HandlerFunc(settingH.TestLLM)).ServeHTTP)
 
 	// Sub-task execution policy (settings) — per-project concurrency + whether
 	// a failed auto-orchestrated child is re-done automatically (default off:

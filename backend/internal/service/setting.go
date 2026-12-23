@@ -1,7 +1,16 @@
 package service
 
 import (
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -228,6 +237,356 @@ func (s *SettingService) SetLLMConfig(baseURL, apiKey, model string) error {
 // channel (base URL + api key both must be set for it to activate).
 func (s *SettingService) ClearLLMAPIKey() error {
 	return s.Set(settingLLMAPIKey, "")
+}
+
+// settingLLMTestResult stores the most recent "测试连接" outcome as JSON. It is
+// deliberately NOT cleared by SetLLMConfig / ClearLLMAPIKey: a config change
+// is detected by comparing the stored fingerprint against the fingerprint of
+// the CURRENT config (see LLMVerified), so the last result stays readable as
+// "配置已变更，需重新测试" instead of silently resetting to "未验证".
+const settingLLMTestResult = "llm.test_result"
+
+// llmProbeTimeout bounds one connectivity probe. Fixed (not env-tunable) so the
+// settings page button can never hang: a hung upstream fails in 20s.
+const llmProbeTimeout = 20 * time.Second
+
+// LLMTestResult is the persisted outcome of one connectivity probe on the
+// direct HTTP LLM channel.
+//
+// Fingerprint is what makes "verified" meaningful: it is recomputed from the
+// current config on every read, so editing base_url / api_key / model after a
+// successful test flips the state to "配置已变更，需重新测试" without any extra
+// write. BaseURL is stored with any user:pass@ userinfo stripped.
+type LLMTestResult struct {
+	OK          bool       `json:"ok"`
+	At          time.Time  `json:"at"`
+	Fingerprint string     `json:"fingerprint"`
+	Model       string     `json:"model"`
+	BaseURL     string     `json:"base_url"`
+	LatencyMS   int64      `json:"latency_ms"`
+	Message     string     `json:"message"`   // success: reply sample; failure: error message
+	Suggestion  string     `json:"suggestion"`
+	Usage       *llm.Usage `json:"usage,omitempty"`
+}
+
+// LLMTestError is a probe failure with a stable code the handler can map to an
+// HTTP status (see handler/errcode.go::mapServiceErr). Error() starts with
+// "CODE: " to satisfy that prefix convention.
+type LLMTestError struct {
+	Code       string
+	Message    string
+	Suggestion string
+}
+
+func (e *LLMTestError) Error() string { return e.Code + ": " + e.Message }
+
+// LLMFingerprint is a short, irreversible digest of the channel config. It
+// contains no key material, so it is safe to persist and to return to the UI.
+func LLMFingerprint(baseURL, apiKey, model string) string {
+	sum := sha256.Sum256([]byte(baseURL + "\n" + apiKey + "\n" + model))
+	return hex.EncodeToString(sum[:])[:16]
+}
+
+// LastLLMTest returns the most recent probe result, or (nil, nil) when the
+// channel was never tested or the stored JSON is unreadable.
+func (s *SettingService) LastLLMTest() (*LLMTestResult, error) {
+	raw, err := s.Get(settingLLMTestResult)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	var res LLMTestResult
+	if err := json.Unmarshal([]byte(raw), &res); err != nil {
+		return nil, nil
+	}
+	// Rows written before redaction existed may still hold an upstream body
+	// that echoes a key — scrub on read so GET /api/settings/llm can never
+	// hand one back.
+	res.Message = redactLLMSecrets(res.Message)
+	return &res, nil
+}
+
+func (s *SettingService) saveLLMTest(res *LLMTestResult) error {
+	raw, err := json.Marshal(res)
+	if err != nil {
+		return err
+	}
+	return s.Set(settingLLMTestResult, string(raw))
+}
+
+// LLMVerified reports whether the CURRENT stored config is exactly the one
+// that passed the last probe. A missing result, a failed result, or any
+// config edit since the last success all yield false.
+func (s *SettingService) LLMVerified() (bool, *LLMTestResult, error) {
+	baseURL, apiKey, model, err := s.LLMConfig()
+	if err != nil {
+		return false, nil, err
+	}
+	last, err := s.LastLLMTest()
+	if err != nil || last == nil {
+		return false, last, err
+	}
+	return last.OK && last.Fingerprint == LLMFingerprint(baseURL, apiKey, model), last, nil
+}
+
+// TestLLMChannel probes the direct HTTP LLM channel with one real chat
+// completion (llm.ProbeChannel → chatCompletion, the same path every business
+// call takes) and persists the outcome either way.
+//
+// The override arguments let the settings page test UNSAVED form values, so
+// "fill the form → test → save" works. An empty override falls back to the
+// stored value; in particular an empty API key means "use the stored secret",
+// so the UI never has to know it.
+//
+// Security: the stored secret is only ever sent to the endpoint it was saved
+// for. Pointing the probe at a DIFFERENT base URL requires an explicitly typed
+// API key (LLM_API_KEY_REQUIRED), otherwise any caller of this endpoint could
+// have the backend hand the global key to an address of their choosing.
+func (s *SettingService) TestLLMChannel(overrideBaseURL, overrideAPIKey, overrideModel string) (*LLMTestResult, error) {
+	storedBaseURL, storedAPIKey, storedModel, err := s.LLMConfig()
+	if err != nil {
+		return nil, err
+	}
+	baseURL, apiKey, model := storedBaseURL, storedAPIKey, storedModel
+	if overrideBaseURL != "" {
+		baseURL = overrideBaseURL
+	}
+	if overrideAPIKey != "" {
+		apiKey = overrideAPIKey
+	}
+	if overrideModel != "" {
+		model = overrideModel
+	}
+
+	if strings.TrimSpace(baseURL) == "" || strings.TrimSpace(apiKey) == "" {
+		return nil, &LLMTestError{
+			Code:       "LLM_CONFIG_INCOMPLETE",
+			Message:    "Base URL 与 API Key 均为必填，直连 LLM 通道尚未激活",
+			Suggestion: "请先填写 Base URL 与 API Key，再点击「测试连接」",
+		}
+	}
+
+	if _, ok := parseLLMBaseURL(baseURL); !ok {
+		return nil, &LLMTestError{
+			Code:       "LLM_INVALID_BASE_URL",
+			Message:    "Base URL 必须是 http:// 或 https:// 开头的完整地址",
+			Suggestion: "例如 https://api.deepseek.com/v1（代码只补 /chat/completions）",
+		}
+	}
+
+	if overrideAPIKey == "" && storedAPIKey != "" && !sameLLMEndpoint(baseURL, storedBaseURL) {
+		return nil, &LLMTestError{
+			Code:       "LLM_API_KEY_REQUIRED",
+			Message:    "Base URL 与已保存的不同，已保存的 API Key 不会发往未保存的地址",
+			Suggestion: "请在 API Key 输入框中填写该地址对应的密钥后再测试；留空仅可用于测试已保存的 Base URL",
+		}
+	}
+
+	probe, probeErr := llm.ProbeChannel(baseURL, apiKey, model, llmProbeTimeout)
+	res := &LLMTestResult{
+		At:          time.Now(),
+		Fingerprint: LLMFingerprint(baseURL, apiKey, model),
+		Model:       model,
+		BaseURL:     stripURLUserinfo(baseURL),
+	}
+	if probeErr != nil {
+		// The raw upstream error (which may echo the rejected key) is
+		// operator-only: log it, never persist it nor return it.
+		log.Printf("[llm test] probe failed: base=%s model=%q err=%v", res.BaseURL, model, probeErr)
+		te := llmTestErrorFrom(probeErr, res.BaseURL, model)
+		te.Message = redactLLMSecrets(te.Message, apiKey)
+		res.OK = false
+		res.Message = te.Message
+		res.Suggestion = te.Suggestion
+		if err := s.saveLLMTest(res); err != nil {
+			return nil, err
+		}
+		return nil, te
+	}
+
+	res.OK = true
+	res.LatencyMS = probe.Latency.Milliseconds()
+	res.Message = truncateRunes(strings.TrimSpace(probe.Reply), 200)
+	res.Usage = probe.Usage
+	if err := s.saveLLMTest(res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// probeURL returns the URL the probe actually called: the effective request
+// URL when the channel error carries one, otherwise the configured base URL.
+func probeURL(ce *llm.ChannelError, baseURL string) string {
+	if ce != nil && ce.URL != "" {
+		return ce.URL
+	}
+	return baseURL
+}
+
+// llmTestErrorFrom turns a typed channel error into a user-facing code +
+// message + suggestion.
+func llmTestErrorFrom(err error, baseURL, model string) *LLMTestError {
+	var ce *llm.ChannelError
+	if !errors.As(err, &ce) {
+		return &LLMTestError{Code: "LLM_PROBE_FAILED", Message: err.Error()}
+	}
+
+	var te *LLMTestError
+	switch ce.Kind {
+	case llm.KindConnect:
+		te = &LLMTestError{
+			Code:       "LLM_CONNECT_FAILED",
+			Message:    fmt.Sprintf("无法连接 %s — %v", baseURL, ce.Err),
+			Suggestion: "请检查 Base URL 是否正确、网络是否可达",
+		}
+	case llm.KindTimeout:
+		te = &LLMTestError{
+			Code:       "LLM_TIMEOUT",
+			Message:    "上游响应超过 20s",
+			Suggestion: "上游响应超过 20s，若为自建慢网关请检查网络",
+		}
+	case llm.KindStatus:
+		body := truncateRunes(ce.Body, 200)
+		switch {
+		case ce.StatusCode == http.StatusUnauthorized || ce.StatusCode == http.StatusForbidden:
+			te = &LLMTestError{
+				Code:       "LLM_TOKEN_INVALID",
+				Message:    fmt.Sprintf("上游拒绝 API Key (HTTP %d)", ce.StatusCode),
+				Suggestion: "请检查 API Key 是否有效、是否与该 Base URL 匹配",
+			}
+		case ce.StatusCode == http.StatusNotFound:
+			// The upstream body is dropped here: a gateway that answers 404
+			// for a mis-routed request returns nginx's default error page, and
+			// pasting that HTML into the UI hides the fact that matters — the
+			// URL that was called.
+			msg := fmt.Sprintf("上游返回 404（请求地址 %s）", probeURL(ce, baseURL))
+			te = &LLMTestError{
+				Code:    "LLM_MODEL_NOT_FOUND",
+				Message: msg,
+				Suggestion: "Base URL 可能缺少 `/v1`（代码只补 `/chat/completions`），或模型名不存在；" +
+					"若该地址此前测试通过，多半是上游瞬时故障（已自动重试 1 次）",
+			}
+		default:
+			te = &LLMTestError{
+				Code:    "LLM_PROBE_FAILED",
+				Message: fmt.Sprintf("上游返回 %d: %s", ce.StatusCode, body),
+			}
+		}
+	default: // llm.KindDecode / llm.KindEmpty
+		te = &LLMTestError{
+			Code:       "LLM_EMPTY_RESPONSE",
+			Message:    truncateRunes(ce.Error(), 500),
+			Suggestion: "若使用 DeepSeek-R1 等推理模型，可能是 `max_tokens` 太小导致正文为空",
+		}
+	}
+
+	if strings.TrimSpace(model) == "" {
+		te.Message += "（模型名为空，由服务端默认决定；DeepSeek 官方要求必填）"
+	}
+	return te
+}
+
+// llmRedactRules scrub credential-shaped substrings out of any text that may
+// end up persisted in settings.llm.test_result or returned by
+// GET /api/settings/llm.
+//
+// The upstream error body is attacker-of-circumstance controlled: some
+// gateways echo the rejected key back ("invalid api key: sk-abc…"), and the
+// same response already masks the key on our side — so an unredacted body
+// would defeat the mask AND leave plaintext in the DB. The raw text is only
+// ever written to the server log; everything persisted / returned goes
+// through redactLLMSecrets first.
+var llmRedactRules = []struct {
+	re   *regexp.Regexp
+	repl string
+}{
+	// "Authorization: Bearer <token>" / "Authorization: <token>" (the scheme
+	// is preserved so the redacted line still reads like a header).
+	{regexp.MustCompile(`(?i)(authorization)(["']?[ \t]*[:=][ \t]*["']?)((?:bearer|basic)[ \t]+)?([^\s"',}&]{4,})`), "${1}${2}${3}***"},
+	// A bare "Bearer <token>" / "Basic <token>" echo anywhere in the text.
+	{regexp.MustCompile(`(?i)\b(bearer|basic)[ \t]+[A-Za-z0-9._\-+/=]{6,}`), "${1} ***"},
+	// sk-… style keys (OpenAI / DeepSeek and look-alikes).
+	{regexp.MustCompile(`\bsk-[A-Za-z0-9_\-]{6,}`), "***"},
+	// "api_key": "xxx" / api-key=xxx / token: xxx / password: xxx
+	{regexp.MustCompile(`(?i)(api[-_ ]?key|apikey|access[-_ ]?token|token|secret|password)(["']?[ \t]*[:=][ \t]*["']?)([^\s"',}&]{4,})`), "${1}${2}***"},
+	// user:pass@host inside any URL.
+	{regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.\-]*://)[^/\s@]*@`), "${1}***@"},
+}
+
+// minRedactSecretLen guards the exact-value replacement: a very short "key"
+// would otherwise match (and destroy) unrelated substrings of the message.
+const minRedactSecretLen = 8
+
+// redactLLMSecrets masks credential-shaped substrings in s, plus any literal
+// occurrence of the given secrets (the API key actually used for the probe).
+func redactLLMSecrets(s string, secrets ...string) string {
+	if s == "" {
+		return s
+	}
+	for _, secret := range secrets {
+		if len(secret) >= minRedactSecretLen {
+			s = strings.ReplaceAll(s, secret, "***")
+		}
+	}
+	for _, rule := range llmRedactRules {
+		s = rule.re.ReplaceAllString(s, rule.repl)
+	}
+	return s
+}
+
+// parseLLMBaseURL parses a base URL for the direct LLM channel and reports
+// whether it is usable: an absolute http(s) URL with a host. Anything else
+// (other schemes, relative paths, garbage) is rejected before a request is
+// built, so the probe can only ever speak plain HTTP(S).
+func parseLLMBaseURL(raw string) (*url.URL, bool) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return nil, false
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "http", "https":
+		return u, true
+	default:
+		return nil, false
+	}
+}
+
+// sameLLMEndpoint reports whether two base URLs address the same endpoint
+// (scheme + host + path, ignoring a trailing slash and letter case in the
+// scheme/host). It is deliberately strict — an unparsable URL is never
+// "the same" — because it gates whether the STORED API key may be sent.
+func sameLLMEndpoint(a, b string) bool {
+	ua, okA := parseLLMBaseURL(a)
+	ub, okB := parseLLMBaseURL(b)
+	if !okA || !okB {
+		return false
+	}
+	return strings.EqualFold(ua.Scheme, ub.Scheme) &&
+		strings.EqualFold(ua.Host, ub.Host) &&
+		strings.TrimRight(ua.Path, "/") == strings.TrimRight(ub.Path, "/")
+}
+
+// stripURLUserinfo removes any user:pass@ segment so credentials embedded in
+// a base URL are never persisted or returned to the UI.
+func stripURLUserinfo(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.User == nil {
+		return raw
+	}
+	u.User = nil
+	return u.String()
+}
+
+// truncateRunes caps s at max runes (not bytes) so a multi-byte character is
+// never split in half.
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max])
 }
 
 // SubTaskConfig returns the sub-task execution policy: the per-project
