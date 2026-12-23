@@ -88,6 +88,27 @@ export default function SettingsLLM() {
     }
   };
 
+  // Re-reads ONLY the verification state, not the form: the test may have run
+  // against values the user has not saved yet, and those must stay in the
+  // inputs so "fill → test → save" works. `dirty` therefore stays as it was;
+  // saving re-reads the backend's verdict for the saved config.
+  //
+  // Best-effort on purpose: the backend persists the outcome of BOTH a
+  // successful and a failed probe, so the badge must be refreshed in both
+  // cases — otherwise a failure banner would sit next to a stale "✓ verified"
+  // badge. A failure of this extra GET must never turn a successful probe
+  // into a failure banner (or swallow a real one), so it is swallowed and the
+  // previous badge state is kept.
+  const refreshVerification = async () => {
+    try {
+      const cfg = await llmApi.get();
+      setVerified(cfg.verified);
+      setLastTest(cfg.last_test ?? null);
+    } catch {
+      // Keep the previously known verification state.
+    }
+  };
+
   // Probes the channel with the CURRENT FORM VALUES (so "fill → test → save"
   // works). An empty api key is not sent, which tells the backend to use the
   // stored secret.
@@ -102,13 +123,6 @@ export default function SettingsLLM() {
         api_key: apiKey || undefined,
       });
       setTestResult(res);
-      // Refresh ONLY the verification state, not the form: the test may have
-      // run against values the user has not saved yet, and those must stay in
-      // the inputs so "fill → test → save" works. `dirty` therefore stays as
-      // it was; saving re-reads the backend's verdict for the saved config.
-      const cfg = await llmApi.get();
-      setVerified(cfg.verified);
-      setLastTest(cfg.last_test ?? null);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setTestError({ code: err.code, message: err.detail, suggestion: err.suggestion });
@@ -116,6 +130,9 @@ export default function SettingsLLM() {
         setTestError({ code: 'UNKNOWN', message: errorMessage(err) });
       }
     } finally {
+      // Refresh on both outcomes so the badge always matches the last
+      // persisted test result.
+      await refreshVerification();
       setTesting(false);
     }
   };
