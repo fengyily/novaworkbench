@@ -23,6 +23,9 @@ export default function FolderPicker({ value, onChange }: Props) {
   const [breadcrumb, setBreadcrumb] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server refuses to list the path because it sits outside
+  // the browsable allow-list. This is informational, not an error.
+  const [notBrowsable, setNotBrowsable] = useState(false);
 
   useEffect(() => {
     // Default to ~/workspace: server enforces a path allow-list of
@@ -34,10 +37,22 @@ export default function FolderPicker({ value, onChange }: Props) {
   const listDir = useCallback(async (path: string) => {
     setLoading(true);
     setError(null);
+    setNotBrowsable(false);
     try {
       const res = await authedFetch(`${API_BASE}/api/fs/ls?path=${encodeURIComponent(path)}`);
       const json = await res.json();
-      if (!json.success) throw new Error(json.error?.message || 'Failed');
+      if (!json.success) {
+        // A path outside the server's allow-list is not a failure of the
+        // form — the user may be typing a checkout that lives elsewhere and
+        // still wants to add it. Show a neutral note instead of a red error.
+        if (json.error?.code === 'PATH_NOT_ALLOWED') {
+          setNotBrowsable(true);
+          setItems([]);
+          setBreadcrumb([]);
+          return;
+        }
+        throw new Error(json.error?.message || 'Failed');
+      }
       setCurrentPath(json.data.current);
       setItems(json.data.items || []);
       setBreadcrumb(json.data.breadcrumb || []);
@@ -100,8 +115,11 @@ export default function FolderPicker({ value, onChange }: Props) {
       <div className="fp-list">
         {loading && <div className="fp-loading">{t('components.folderPicker.loading')}</div>}
         {error && <div className="fp-error">❌ {error}</div>}
+        {!loading && !error && notBrowsable && (
+          <div className="fp-empty">{t('components.folderPicker.notBrowsable')}</div>
+        )}
 
-        {!loading && !error && items.length === 0 && (
+        {!loading && !error && !notBrowsable && items.length === 0 && (
           <div className="fp-empty">{t('components.folderPicker.emptyDir')}</div>
         )}
 

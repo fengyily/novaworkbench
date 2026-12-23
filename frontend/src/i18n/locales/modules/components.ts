@@ -76,6 +76,11 @@ export const components = {
     emptyDir: '目录为空',
     choose: '选择',
     selected: '已选择',
+    // The browser only lists ~/workspace and registered project directories.
+    // A path typed by hand may sit outside that allow-list — it can still be
+    // added (the server validates it separately), so this is a neutral note
+    // rather than an error.
+    notBrowsable: '该目录不在可浏览范围内（仅支持浏览 ~/workspace 与已登记的项目目录）；你仍可直接输入路径来添加。',
   },
   fullscreen: {
     enter: '⤢ 全屏',

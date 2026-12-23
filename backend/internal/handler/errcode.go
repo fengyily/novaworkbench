@@ -63,6 +63,26 @@ func mapServiceErr(err error) (int, string) {
 	// 项目
 	case strings.HasPrefix(msg, "PATH_OUT_OF_WORKSPACE"):
 		return http.StatusBadRequest, "PATH_OUT_OF_WORKSPACE"
+	case strings.HasPrefix(msg, "PATH_INVALID"):
+		return http.StatusBadRequest, "PATH_INVALID"
+	case strings.HasPrefix(msg, "PATH_FORBIDDEN"):
+		return http.StatusBadRequest, "PATH_FORBIDDEN"
+	case strings.HasPrefix(msg, "PATH_NOT_FOUND"):
+		return http.StatusBadRequest, "PATH_NOT_FOUND"
+	case strings.HasPrefix(msg, "PATH_NOT_DIRECTORY"):
+		return http.StatusBadRequest, "PATH_NOT_DIRECTORY"
+	case strings.HasPrefix(msg, "NOT_A_GIT_REPO"):
+		return http.StatusBadRequest, "NOT_A_GIT_REPO"
+	case strings.HasPrefix(msg, "PARENT_NOT_FOUND"):
+		return http.StatusBadRequest, "PARENT_NOT_FOUND"
+	case strings.HasPrefix(msg, "REMOTE_MISMATCH"):
+		return http.StatusBadRequest, "REMOTE_MISMATCH"
+	case strings.HasPrefix(msg, "REMOTE_URL_INVALID"):
+		return http.StatusBadRequest, "REMOTE_URL_INVALID"
+	case strings.HasPrefix(msg, "DIR_NOT_EMPTY"):
+		return http.StatusConflict, "DIR_NOT_EMPTY"
+	case strings.HasPrefix(msg, "PROJECT_ALREADY_ADDED"):
+		return http.StatusConflict, "PROJECT_ALREADY_ADDED"
 	case strings.HasPrefix(msg, "REMOVE_DIR_FAILED"):
 		return http.StatusInternalServerError, "REMOVE_DIR_FAILED"
 	case strings.HasPrefix(msg, "DIR_EXISTS"):

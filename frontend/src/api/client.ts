@@ -231,6 +231,29 @@ export interface DashboardData {
   recent_activity: { project_name: string; project_id: string; action: string; detail: string; timestamp: string }[];
 }
 
+// LocalGitChild is one git repository found directly under a probed
+// directory (immediate children only — the server never recurses).
+export interface LocalGitChild {
+  path: string;
+  name: string;
+}
+
+// LocalPathProbe is the read-only inspection of a local path performed by
+// GET /api/projects/probe-local. It tells the add-project page whether the
+// path holds a git repository, which remote it points at, which branch the
+// remote HEAD tracks, and whether the path was already registered.
+export interface LocalPathProbe {
+  path: string;
+  exists: boolean;
+  is_dir: boolean;
+  is_git: boolean;
+  name: string;
+  origin_url: string;
+  default_branch: string;
+  already_added: boolean;
+  git_children: LocalGitChild[];
+}
+
 export const projectsApi = {
   list: () => api.get<Project[]>('/api/projects'),
   get: (id: string) => api.get<Project>(`/api/projects/${id}`),
@@ -249,6 +272,12 @@ export const projectsApi = {
     platform_type: req.platform_type || '',
     platform_token_id: req.platform_token_id || '',
   }),
+  // Read-only inspection of a local path for the add-project page: is it a
+  // git repository, which remote does it point at, which branch does the
+  // remote HEAD track, and was it already registered? The server never
+  // clones, inits or writes anything while probing.
+  probeLocal: (path: string) =>
+    api.get<LocalPathProbe>(`/api/projects/probe-local?path=${encodeURIComponent(path)}`),
   // Soft-delete the project record. When delete_dir is true the local
   // directory is physically removed too (reclaimable later via restore).
   remove: (id: string, opts?: { delete_dir?: boolean }) =>

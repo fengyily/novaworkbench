@@ -87,6 +87,28 @@ func (h *ProjectHandler) Add(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, p)
 }
 
+// ProbeLocal inspects a path the user typed on the add-project page and
+// reports whether it holds a git repository, which remote it points at,
+// which branch the remote HEAD tracks, and whether the path was already
+// registered as a project.
+//
+// The probe is strictly read-only — no clone, no `git init`, no writes.
+//
+// GET /api/projects/probe-local?path=~/code/my-repo
+func (h *ProjectHandler) ProbeLocal(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimSpace(r.URL.Query().Get("path"))
+	if path == "" {
+		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "缺少 path 参数")
+		return
+	}
+	probe, err := h.svc.ProbeLocalPath(path)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, probe)
+}
+
 func (h *ProjectHandler) Remove(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	q := r.URL.Query()
