@@ -497,13 +497,24 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return "", nil, fmt.Errorf("llm http: request failed: %w", err)
+		kind := KindConnect
+		if isChannelTimeout(err) {
+			kind = KindTimeout
+		}
+		return "", nil, newChannelError(kind, 0, "", err, "llm http: request failed: %v", err)
 	}
 	defer resp.Body.Close()
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20)) // 1 MiB cap, defensive
 	if err != nil {
-		return "", nil, fmt.Errorf("llm http: read response: %w", err)
+		// A deadline that fires AFTER the headers arrived lands here, not in
+		// Do — which is exactly the production failure mode the heavy tier was
+		// introduced for ("llm http: read response: context deadline exceeded").
+		kind := KindConnect
+		if isChannelTimeout(err) {
+			kind = KindTimeout
+		}
+		return "", nil, newChannelError(kind, 0, "", err, "llm http: read response: %v", err)
 	}
 
 	if resp.StatusCode != http.StatusOK {
@@ -513,12 +524,13 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 		if len(snippet) > 256 {
 			snippet = snippet[:256]
 		}
-		return "", nil, fmt.Errorf("llm http: status %d: %s", resp.StatusCode, strings.TrimSpace(snippet))
+		return "", nil, newChannelError(KindStatus, resp.StatusCode, strings.TrimSpace(snippet), nil,
+			"llm http: status %d: %s", resp.StatusCode, strings.TrimSpace(snippet))
 	}
 
 	var cr chatResponse
 	if err := json.Unmarshal(raw, &cr); err != nil {
-		return "", nil, fmt.Errorf("llm http: decode response: %w", err)
+		return "", nil, newChannelError(KindDecode, 0, "", err, "llm http: decode response: %v", err)
 	}
 	if len(cr.Choices) == 0 {
 		// No choices at all — most often a model that doesn't support
@@ -529,7 +541,8 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 			snippet = snippet[:256]
 		}
 		log.Printf("[llm http] /chat/completions returned no choices: model=%q body=%s", model, snippet)
-		return "", nil, fmt.Errorf("llm http: empty response (no choices, body=%s)", strings.TrimSpace(snippet))
+		return "", nil, newChannelError(KindEmpty, 0, strings.TrimSpace(snippet), nil,
+			"llm http: empty response (no choices, body=%s)", strings.TrimSpace(snippet))
 	}
 	content := cr.Choices[0].Message.Content
 	reasoning := cr.Choices[0].Message.ReasoningContent
@@ -564,9 +577,10 @@ func chatCompletion(baseURL, apiKey, model, systemPrompt, userContent string, ma
 			}
 			log.Printf("[llm http] /chat/completions returned empty content: model=%q reasoning_len=%d body=%s",
 				model, len(reasoning), snippet)
-			return "", nil, fmt.Errorf("llm http: empty response (model returned empty content; "+
-				"if using a reasoning model like DeepSeek-R1, switch to a non-reasoning model — "+
-				"raw body=%s)", strings.TrimSpace(snippet))
+			return "", nil, newChannelError(KindEmpty, 0, strings.TrimSpace(snippet), nil,
+				"llm http: empty response (model returned empty content; "+
+					"if using a reasoning model like DeepSeek-R1, switch to a non-reasoning model — "+
+					"raw body=%s)", strings.TrimSpace(snippet))
 		}
 	}
 	var usage *Usage

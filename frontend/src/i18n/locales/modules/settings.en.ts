@@ -241,7 +241,7 @@ export const settings = {
   },
   llm: {
     title: 'Direct LLM channel',
-    desc: 'Configure an OpenAI-compatible direct LLM channel (e.g. DeepSeek). Used only to distill requirement titles — it bypasses the Claude CLI and responds faster. The channel activates once both the base URL and API key are filled; on failure it falls back to truncating the first line of the requirement text, so creation never breaks.',
+    desc: 'Configure an OpenAI-compatible direct LLM channel (e.g. DeepSeek) — it bypasses the Claude CLI and responds faster. It powers requirement formatting and title distillation, idea → requirement, development / sub-task report archiving into the knowledge base, PDF text polishing, text → Mermaid diagrams, plan → sub-task step extraction, design → sub-requirement splitting, commit messages and PR titles, and the Review report structured-parse fallback. The channel activates once both the base URL and API key are filled; most calls degrade silently on failure (e.g. the title falls back to the first line), so run "Test connection" first to confirm the channel works.',
     loading: 'Loading…',
     keyLabel: 'API Key',
     keyPlaceholderSet: 'Set ({{preview}}) — leave empty to keep',
@@ -259,6 +259,16 @@ export const settings = {
     savedAt: 'Saved · {{time}}',
     clearKey: 'Clear key',
     clearConfirm: 'Clear the stored API key? The direct LLM channel stops working and requirement titles fall back to the first line of the text.',
+    test: '🔌 Test connection',
+    testing: 'Testing…',
+    testOk: 'Connected: model {{model}}, {{latency}}, reply: {{reply}}',
+    testFailed: 'Verification failed: {{code}}',
+    verified: 'Verified · {{time}} · {{model}} · {{latency}}',
+    unverified: 'Not verified',
+    stale: 'Config changed — re-test',
+    failed: 'Last test failed',
+    latency: '{{ms}}ms',
+    testScopeHint: 'The test covers authentication, endpoint, model and response shape (one real chat request). It does not guarantee that long or large-output tasks will succeed.',
   },
   // effort: the reasoning-depth policy (claude CLI --effort) applied to
   // every claude run. The per-stage defaults are the product's numbers:

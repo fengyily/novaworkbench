@@ -922,6 +922,9 @@ func main() {
 	// lightweight tasks (requirement title distillation). Bypasses claude CLI.
 	mux.HandleFunc("GET /api/settings/llm", settingH.GetLLM)
 	mux.HandleFunc("PUT /api/settings/llm", settingH.UpdateLLM)
+	// Connectivity probe for the direct channel — one real chat completion
+	// through the same code path the business calls use.
+	mux.HandleFunc("POST /api/settings/llm/test", settingH.TestLLM)
 
 	// Sub-task execution policy (settings) — per-project concurrency + whether
 	// a failed auto-orchestrated child is re-done automatically (default off:

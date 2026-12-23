@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { llmApi } from '../api/client';
+import { ApiError, llmApi } from '../api/client';
+import type { LLMConfig, LLMTestResult } from '../api/client';
 import { errorMessage } from '../utils/errMsg';
-import { fmtTime } from '../utils/intl';
+import { fmtDateTime, fmtTime } from '../utils/intl';
 
 export default function SettingsLLM() {
   const { t } = useTranslation();
@@ -17,14 +18,29 @@ export default function SettingsLLM() {
   const [baseURL, setBaseURL] = useState('');
   const [model, setModel] = useState('');
 
+  // Verification state. `verified` is the backend's verdict for the SAVED
+  // config (the fingerprint of the stored config equals the one that passed
+  // the last test); `dirty` is the local "the form no longer matches what was
+  // saved" flag, so editing a field shows the stale badge before saving.
+  const [verified, setVerified] = useState(false);
+  const [lastTest, setLastTest] = useState<LLMTestResult | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<LLMTestResult | null>(null);
+  const [testError, setTestError] = useState<{ code: string; message: string; suggestion?: string } | null>(null);
+
+  const applyConfig = (cfg: LLMConfig) => {
+    setKeySet(cfg.api_key_set);
+    setKeyPreview(cfg.api_key_preview);
+    setBaseURL(cfg.base_url || '');
+    setModel(cfg.model || '');
+    setVerified(cfg.verified);
+    setLastTest(cfg.last_test ?? null);
+  };
+
   useEffect(() => {
     llmApi.get()
-      .then(cfg => {
-        setKeySet(cfg.api_key_set);
-        setKeyPreview(cfg.api_key_preview);
-        setBaseURL(cfg.base_url || '');
-        setModel(cfg.model || '');
-      })
+      .then(applyConfig)
       .catch(err => setError(errorMessage(err)))
       .finally(() => setLoading(false));
   }, []);
@@ -40,9 +56,9 @@ export default function SettingsLLM() {
         api_key: apiKey || undefined,
         model: model.trim(),
       });
-      setKeySet(cfg.api_key_set);
-      setKeyPreview(cfg.api_key_preview);
+      applyConfig(cfg);
       setApiKey('');
+      setDirty(false);
       setSavedAt(fmtTime(new Date()));
     } catch (err: unknown) {
       setError(errorMessage(err));
@@ -61,9 +77,9 @@ export default function SettingsLLM() {
         model: model.trim(),
         clear_api_key: true,
       });
-      setKeySet(cfg.api_key_set);
-      setKeyPreview(cfg.api_key_preview);
+      applyConfig(cfg);
       setApiKey('');
+      setDirty(false);
       setSavedAt(fmtTime(new Date()));
     } catch (err: unknown) {
       setError(errorMessage(err));
@@ -72,13 +88,66 @@ export default function SettingsLLM() {
     }
   };
 
+  // Probes the channel with the CURRENT FORM VALUES (so "fill → test → save"
+  // works). An empty api key is not sent, which tells the backend to use the
+  // stored secret.
+  const handleTest = async () => {
+    setTesting(true);
+    setTestResult(null);
+    setTestError(null);
+    try {
+      const res = await llmApi.test({
+        base_url: baseURL.trim() || undefined,
+        model: model.trim() || undefined,
+        api_key: apiKey || undefined,
+      });
+      setTestResult(res);
+      // Refresh ONLY the verification state, not the form: the test may have
+      // run against values the user has not saved yet, and those must stay in
+      // the inputs so "fill → test → save" works. `dirty` therefore stays as
+      // it was; saving re-reads the backend's verdict for the saved config.
+      const cfg = await llmApi.get();
+      setVerified(cfg.verified);
+      setLastTest(cfg.last_test ?? null);
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setTestError({ code: err.code, message: err.detail, suggestion: err.suggestion });
+      } else {
+        setTestError({ code: 'UNKNOWN', message: errorMessage(err) });
+      }
+    } finally {
+      setTesting(false);
+    }
+  };
+
   if (loading) return <div className="settings-empty">{t('settings.llm.loading')}</div>;
+
+  const latency = (ms: number) => t('settings.llm.latency', { ms });
+  const badge = (() => {
+    if (dirty) return { cls: 'status-pending', text: t('settings.llm.stale') };
+    if (lastTest && !lastTest.ok) return { cls: 'status-pending', text: t('settings.llm.failed') };
+    if (verified && lastTest) {
+      return {
+        cls: 'status-done',
+        text: `✓ ${t('settings.llm.verified', {
+          time: fmtDateTime(lastTest.at),
+          model: lastTest.model || '—',
+          latency: latency(lastTest.latency_ms),
+        })}`,
+      };
+    }
+    if (lastTest) return { cls: 'status-pending', text: t('settings.llm.stale') };
+    return { cls: 'status-pending', text: t('settings.llm.unverified') };
+  })();
 
   return (
     <div className="settings-section">
       <div className="section-header">
         <div>
-          <h3 className="settings-section-title">{t('settings.llm.title')}</h3>
+          <h3 className="settings-section-title">
+            {t('settings.llm.title')}{' '}
+            <span className={`status-badge ${badge.cls}`}>{badge.text}</span>
+          </h3>
           <p className="settings-section-desc">{t('settings.llm.desc')}</p>
         </div>
       </div>
@@ -92,7 +161,7 @@ export default function SettingsLLM() {
           type="password"
           placeholder={keySet ? t('settings.llm.keyPlaceholderSet', { preview: keyPreview }) : t('settings.llm.keyPlaceholderNew')}
           value={apiKey}
-          onChange={e => setApiKey(e.target.value)}
+          onChange={e => { setApiKey(e.target.value); setDirty(true); }}
           autoComplete="off"
         />
         <small className="form-hint">
@@ -109,7 +178,7 @@ export default function SettingsLLM() {
           type="text"
           placeholder={t('settings.llm.baseUrlPlaceholder')}
           value={baseURL}
-          onChange={e => setBaseURL(e.target.value)}
+          onChange={e => { setBaseURL(e.target.value); setDirty(true); }}
           autoComplete="off"
         />
         <small className="form-hint">
@@ -124,7 +193,7 @@ export default function SettingsLLM() {
           type="text"
           placeholder={t('settings.llm.modelPlaceholder')}
           value={model}
-          onChange={e => setModel(e.target.value)}
+          onChange={e => { setModel(e.target.value); setDirty(true); }}
           autoComplete="off"
         />
         <small className="form-hint">
@@ -133,16 +202,41 @@ export default function SettingsLLM() {
       </div>
 
       <div className="form-actions stack-mobile">
-        <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+        <button className="btn btn-primary" onClick={handleSave} disabled={saving || testing}>
           {saving ? t('settings.llm.saving') : t('settings.llm.save')}
+        </button>
+        <button className="btn btn-secondary" onClick={handleTest} disabled={saving || testing}>
+          {testing ? t('settings.llm.testing') : t('settings.llm.test')}
         </button>
         {savedAt && !saving && <span className="form-hint">{t('settings.llm.savedAt', { time: savedAt })}</span>}
         {keySet && (
-          <button className="btn btn-secondary" onClick={handleClearKey} disabled={saving}>
+          <button className="btn btn-secondary" onClick={handleClearKey} disabled={saving || testing}>
             {t('settings.llm.clearKey')}
           </button>
         )}
       </div>
+
+      {testResult && (
+        <div className="form-hint">
+          {t('settings.llm.testOk', {
+            model: testResult.model || '—',
+            latency: latency(testResult.latency_ms),
+            reply: testResult.message,
+          })}
+        </div>
+      )}
+      {testError && (
+        <div className="form-error">
+          {t('settings.llm.testFailed', { code: testError.code })}
+          <details>
+            <pre>
+              {testError.message}
+              {testError.suggestion ? `\n\n${testError.suggestion}` : ''}
+            </pre>
+          </details>
+        </div>
+      )}
+      <small className="form-hint">{t('settings.llm.testScopeHint')}</small>
     </div>
   );
 }

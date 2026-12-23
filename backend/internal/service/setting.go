@@ -1,7 +1,14 @@
 package service
 
 import (
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -228,6 +235,231 @@ func (s *SettingService) SetLLMConfig(baseURL, apiKey, model string) error {
 // channel (base URL + api key both must be set for it to activate).
 func (s *SettingService) ClearLLMAPIKey() error {
 	return s.Set(settingLLMAPIKey, "")
+}
+
+// settingLLMTestResult stores the most recent "测试连接" outcome as JSON. It is
+// deliberately NOT cleared by SetLLMConfig / ClearLLMAPIKey: a config change
+// is detected by comparing the stored fingerprint against the fingerprint of
+// the CURRENT config (see LLMVerified), so the last result stays readable as
+// "配置已变更，需重新测试" instead of silently resetting to "未验证".
+const settingLLMTestResult = "llm.test_result"
+
+// llmProbeTimeout bounds one connectivity probe. Fixed (not env-tunable) so the
+// settings page button can never hang: a hung upstream fails in 20s.
+const llmProbeTimeout = 20 * time.Second
+
+// LLMTestResult is the persisted outcome of one connectivity probe on the
+// direct HTTP LLM channel.
+//
+// Fingerprint is what makes "verified" meaningful: it is recomputed from the
+// current config on every read, so editing base_url / api_key / model after a
+// successful test flips the state to "配置已变更，需重新测试" without any extra
+// write. BaseURL is stored with any user:pass@ userinfo stripped.
+type LLMTestResult struct {
+	OK          bool       `json:"ok"`
+	At          time.Time  `json:"at"`
+	Fingerprint string     `json:"fingerprint"`
+	Model       string     `json:"model"`
+	BaseURL     string     `json:"base_url"`
+	LatencyMS   int64      `json:"latency_ms"`
+	Message     string     `json:"message"`   // success: reply sample; failure: error message
+	Suggestion  string     `json:"suggestion"`
+	Usage       *llm.Usage `json:"usage,omitempty"`
+}
+
+// LLMTestError is a probe failure with a stable code the handler can map to an
+// HTTP status (see handler/errcode.go::mapServiceErr). Error() starts with
+// "CODE: " to satisfy that prefix convention.
+type LLMTestError struct {
+	Code       string
+	Message    string
+	Suggestion string
+}
+
+func (e *LLMTestError) Error() string { return e.Code + ": " + e.Message }
+
+// LLMFingerprint is a short, irreversible digest of the channel config. It
+// contains no key material, so it is safe to persist and to return to the UI.
+func LLMFingerprint(baseURL, apiKey, model string) string {
+	sum := sha256.Sum256([]byte(baseURL + "\n" + apiKey + "\n" + model))
+	return hex.EncodeToString(sum[:])[:16]
+}
+
+// LastLLMTest returns the most recent probe result, or (nil, nil) when the
+// channel was never tested or the stored JSON is unreadable.
+func (s *SettingService) LastLLMTest() (*LLMTestResult, error) {
+	raw, err := s.Get(settingLLMTestResult)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	var res LLMTestResult
+	if err := json.Unmarshal([]byte(raw), &res); err != nil {
+		return nil, nil
+	}
+	return &res, nil
+}
+
+func (s *SettingService) saveLLMTest(res *LLMTestResult) error {
+	raw, err := json.Marshal(res)
+	if err != nil {
+		return err
+	}
+	return s.Set(settingLLMTestResult, string(raw))
+}
+
+// LLMVerified reports whether the CURRENT stored config is exactly the one
+// that passed the last probe. A missing result, a failed result, or any
+// config edit since the last success all yield false.
+func (s *SettingService) LLMVerified() (bool, *LLMTestResult, error) {
+	baseURL, apiKey, model, err := s.LLMConfig()
+	if err != nil {
+		return false, nil, err
+	}
+	last, err := s.LastLLMTest()
+	if err != nil || last == nil {
+		return false, last, err
+	}
+	return last.OK && last.Fingerprint == LLMFingerprint(baseURL, apiKey, model), last, nil
+}
+
+// TestLLMChannel probes the direct HTTP LLM channel with one real chat
+// completion (llm.ProbeChannel → chatCompletion, the same path every business
+// call takes) and persists the outcome either way.
+//
+// The override arguments let the settings page test UNSAVED form values, so
+// "fill the form → test → save" works. An empty override falls back to the
+// stored value; in particular an empty API key means "use the stored secret",
+// so the UI never has to know it.
+func (s *SettingService) TestLLMChannel(overrideBaseURL, overrideAPIKey, overrideModel string) (*LLMTestResult, error) {
+	baseURL, apiKey, model, err := s.LLMConfig()
+	if err != nil {
+		return nil, err
+	}
+	if overrideBaseURL != "" {
+		baseURL = overrideBaseURL
+	}
+	if overrideAPIKey != "" {
+		apiKey = overrideAPIKey
+	}
+	if overrideModel != "" {
+		model = overrideModel
+	}
+
+	if strings.TrimSpace(baseURL) == "" || strings.TrimSpace(apiKey) == "" {
+		return nil, &LLMTestError{
+			Code:       "LLM_CONFIG_INCOMPLETE",
+			Message:    "Base URL 与 API Key 均为必填，直连 LLM 通道尚未激活",
+			Suggestion: "请先填写 Base URL 与 API Key，再点击「测试连接」",
+		}
+	}
+
+	probe, probeErr := llm.ProbeChannel(baseURL, apiKey, model, llmProbeTimeout)
+	res := &LLMTestResult{
+		At:          time.Now(),
+		Fingerprint: LLMFingerprint(baseURL, apiKey, model),
+		Model:       model,
+		BaseURL:     stripURLUserinfo(baseURL),
+	}
+	if probeErr != nil {
+		te := llmTestErrorFrom(probeErr, res.BaseURL, model)
+		res.OK = false
+		res.Message = te.Message
+		res.Suggestion = te.Suggestion
+		if err := s.saveLLMTest(res); err != nil {
+			return nil, err
+		}
+		return nil, te
+	}
+
+	res.OK = true
+	res.LatencyMS = probe.Latency.Milliseconds()
+	res.Message = truncateRunes(strings.TrimSpace(probe.Reply), 200)
+	res.Usage = probe.Usage
+	if err := s.saveLLMTest(res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// llmTestErrorFrom turns a typed channel error into a user-facing code +
+// message + suggestion.
+func llmTestErrorFrom(err error, baseURL, model string) *LLMTestError {
+	var ce *llm.ChannelError
+	if !errors.As(err, &ce) {
+		return &LLMTestError{Code: "LLM_PROBE_FAILED", Message: err.Error()}
+	}
+
+	var te *LLMTestError
+	switch ce.Kind {
+	case llm.KindConnect:
+		te = &LLMTestError{
+			Code:       "LLM_CONNECT_FAILED",
+			Message:    fmt.Sprintf("无法连接 %s — %v", baseURL, ce.Err),
+			Suggestion: "请检查 Base URL 是否正确、网络是否可达",
+		}
+	case llm.KindTimeout:
+		te = &LLMTestError{
+			Code:       "LLM_TIMEOUT",
+			Message:    "上游响应超过 20s",
+			Suggestion: "上游响应超过 20s，若为自建慢网关请检查网络",
+		}
+	case llm.KindStatus:
+		body := truncateRunes(ce.Body, 200)
+		switch {
+		case ce.StatusCode == http.StatusUnauthorized || ce.StatusCode == http.StatusForbidden:
+			te = &LLMTestError{
+				Code:       "LLM_TOKEN_INVALID",
+				Message:    fmt.Sprintf("上游拒绝 API Key (HTTP %d)", ce.StatusCode),
+				Suggestion: "请检查 API Key 是否有效、是否与该 Base URL 匹配",
+			}
+		case ce.StatusCode == http.StatusNotFound:
+			te = &LLMTestError{
+				Code:       "LLM_MODEL_NOT_FOUND",
+				Message:    fmt.Sprintf("上游返回 404: %s", body),
+				Suggestion: "Base URL 可能缺少 `/v1`（代码只补 `/chat/completions`），或模型名不存在",
+			}
+		default:
+			te = &LLMTestError{
+				Code:    "LLM_PROBE_FAILED",
+				Message: fmt.Sprintf("上游返回 %d: %s", ce.StatusCode, body),
+			}
+		}
+	default: // llm.KindDecode / llm.KindEmpty
+		te = &LLMTestError{
+			Code:       "LLM_EMPTY_RESPONSE",
+			Message:    truncateRunes(ce.Error(), 500),
+			Suggestion: "若使用 DeepSeek-R1 等推理模型，可能是 `max_tokens` 太小导致正文为空",
+		}
+	}
+
+	if strings.TrimSpace(model) == "" {
+		te.Message += "（模型名为空，由服务端默认决定；DeepSeek 官方要求必填）"
+	}
+	return te
+}
+
+// stripURLUserinfo removes any user:pass@ segment so credentials embedded in
+// a base URL are never persisted or returned to the UI.
+func stripURLUserinfo(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.User == nil {
+		return raw
+	}
+	u.User = nil
+	return u.String()
+}
+
+// truncateRunes caps s at max runes (not bytes) so a multi-byte character is
+// never split in half.
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max])
 }
 
 // SubTaskConfig returns the sub-task execution policy: the per-project

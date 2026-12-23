@@ -52,8 +52,13 @@ func mapServiceErr(err error) (int, string) {
 		return http.StatusBadRequest, "BASE_URL_MISSING"
 	case strings.HasPrefix(msg, "LLM_TOKEN_INVALID"),
 		strings.HasPrefix(msg, "LLM_CONNECT_FAILED"),
-		strings.HasPrefix(msg, "LLM_PROBE_FAILED"):
+		strings.HasPrefix(msg, "LLM_PROBE_FAILED"),
+		strings.HasPrefix(msg, "LLM_MODEL_NOT_FOUND"),
+		strings.HasPrefix(msg, "LLM_EMPTY_RESPONSE"),
+		strings.HasPrefix(msg, "LLM_TIMEOUT"):
 		return http.StatusBadGateway, "LLM_PROBE_FAILED"
+	case strings.HasPrefix(msg, "LLM_CONFIG_INCOMPLETE"):
+		return http.StatusBadRequest, "LLM_CONFIG_INCOMPLETE"
 
 	// 远端可达性
 	case strings.HasPrefix(msg, "REMOTE_UNREACHABLE"),
