@@ -216,7 +216,14 @@ export async function exportDesignPdf(input: DesignExportInput): Promise<void> {
         margin: [12, 12, 14, 12],
         filename,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: 'var(--surface)' },
+        // backgroundColor MUST be a literal, never a CSS var: html2canvas's
+        // own colour parser only understands rgb/rgba/hsl/hsla, hex and named
+        // colours and throws on `var(...)` ("Attempting to parse an unsupported
+        // color function"), so a token here makes the whole export reject.
+        // PDF export is deliberately theme independent and stays light
+        // (docs/design-system.md §7), so plain white is also what we want —
+        // and it keeps the jpeg canvas from going black on transparency.
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         enableLinks: true,
         // Drive pagination by element boundaries instead of slicing one tall
