@@ -27,6 +27,10 @@ import { fmtDateTime, fmtRelative, fmtRunAtRelative } from '../utils/intl';
 import { errorMessage } from '../utils/errMsg';
 import { IconClock, IconClose, IconAlert, IconHourglass, IconRocket } from '../components/icons';
 import StatusChips from '../components/StatusChips';
+import StatusBadge from '../components/StatusBadge';
+import LiveIndicator from '../components/LiveIndicator';
+import PageHeader from '../components/PageHeader';
+import { statusTone } from '../utils/statusTone';
 import './SchedulesPage.css';
 
 // Filter options + row labels hold translation KEYS, resolved during render.
@@ -230,19 +234,12 @@ export default function SchedulesPage() {
 
   return (
     <div className="schedules-page">
-      <div className="schedules-header">
-        <h1 className="schedules-header-title">
-          <span className="schedules-header-title-icon" aria-hidden="true">
-            <IconClock size={16} />
-          </span>
-          {t('schedules.title')}
-          <span className="schedules-header-meta">
-            {rows.length === 0
-              ? t('schedules.metaNone')
-              : t('schedules.metaCount', { n: rows.length })}
-          </span>
-        </h1>
-        {nextLabel != null && (
+      <PageHeader
+        title={t('schedules.title')}
+        meta={rows.length === 0
+          ? t('schedules.metaNone')
+          : t('schedules.metaCount', { n: rows.length })}
+        actions={nextLabel != null ? (
           <span className={`schedules-next-fire${isOverdue ? ' overdue' : ''}`}>
             <IconHourglass size={12} />
             <span className="schedules-next-fire-label">{t('schedules.nextFire')}</span>
@@ -250,8 +247,8 @@ export default function SchedulesPage() {
               {isOverdue ? `${nextLabel} · ${t("schedules.overdue")}` : nextLabel}
             </span>
           </span>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {/* Filter pills — segmented status row + a smaller type chip row.
           Both inline counts so the user sees "what would change" before
@@ -474,9 +471,10 @@ function ScheduleRow({
               {tr('schedules.recur.lastResult')}:{' '}
               {t.last_status ? (
                 <>
-                  <span className={`status-badge status-${t.last_status}`}>
-                    {tr(statusLabelKeys[t.last_status as ScheduledTaskStatus] || t.last_status)}
-                  </span>
+                  <StatusBadge
+                    tone={statusTone('run', t.last_status)}
+                    label={tr(statusLabelKeys[t.last_status as ScheduledTaskStatus] || t.last_status)}
+                  />
                   {t.last_run_at && <> · {fmtRelative(t.last_run_at)}</>}
                 </>
               ) : (
@@ -496,9 +494,11 @@ function ScheduleRow({
         )}
       </div>
       <div className="schedules-row-side">
-        <span className={`status-badge status-${t.status}`}>
-          {tr(statusLabelKeys[t.status])}
-        </span>
+        <StatusBadge
+          tone={statusTone('run', t.status)}
+          live={t.status === 'running'}
+          label={tr(statusLabelKeys[t.status])}
+        />
         <div className="schedules-row-actions">
           {recurring ? (
             <button className="btn btn-sm" onClick={onToggleActive}>
@@ -593,9 +593,11 @@ function ScheduleLogModal({
                     {t('schedules.log.modelLabel')}: <strong>{job.model}</strong>
                   </span>
                 )}
-                <span className={`status-badge status-${(job.status || 'pending') as ScheduledTaskStatus}`}>
-                  {tk(statusLabelKeys[(job.status || 'pending') as ScheduledTaskStatus] || job.status)}
-                </span>
+                <StatusBadge
+                  tone={statusTone('run', job.status === 'done' ? 'succeeded' : (job.status || 'pending'))}
+                  live={job.status === 'running'}
+                  label={tk(statusLabelKeys[(job.status || 'pending') as ScheduledTaskStatus] || job.status)}
+                />
               </div>
               <div className="schedules-log-body">
                 {lines.length === 0 ? (
@@ -611,7 +613,9 @@ function ScheduleLogModal({
               </div>
               {job.status === 'running' && (
                 <div className="schedules-log-running-hint">
-                  <span className="schedules-log-running-dot" />
+                  {job.started_at
+                    ? <LiveIndicator since={job.started_at} />
+                    : <span className="schedules-log-running-dot" />}
                   {t('schedules.log.runningHint')}
                 </div>
               )}

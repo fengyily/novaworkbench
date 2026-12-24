@@ -80,6 +80,12 @@ for structure labels, never for body copy.
 - Legacy `.status-*` classes still exist and are already token-based; new code
   uses tones.
 
+Adopted so far (the contract is exercised, not aspirational):
+`StatusBadge` + `statusTone('run', …)` on every scheduled-task badge in
+`pages/SchedulesPage.tsx`, `StatusBadge` + `requirementTone(…)` on the
+requirement-detail header badge, and `LiveIndicator` on the running-job log
+panel. Everything else still renders the legacy `.status-*` badges.
+
 ## 6. Page template
 
 ```
@@ -115,7 +121,8 @@ every stylesheet and inline style (see `artifacts/ui-redesign/tokenize-report.md
 and collapsed rail, single layout on the issue-monitor route, Mermaid follows
 the theme, fonts.
 
-Still to do: adopting `PageHeader` / `.panel` page by page (the components and
-classes exist; the 26 static routes still render their own header markup),
+Still to do: adopting `PageHeader` / `.panel` page by page — `/schedules` is
+the first route on `PageHeader`; the other static routes still render their own
+header markup —
 removing the remaining emoji in chrome positions, and the runtime ui-audit
 re-baseline (`R11` computed-style fingerprint).
