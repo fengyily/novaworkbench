@@ -178,6 +178,9 @@ export function buildIssueBody(finding, { runId, raw, branch, prefix = 'docs/ui-
     for (const l of finding.locations.slice(0, 12)) {
       L.push(`- \`${l.file}${l.line ? ':' + l.line : ''}\`${l.snippet ? ` — ${l.snippet}` : ''}`);
     }
+    if (finding.locations.length > 12) {
+      L.push(`- … 另有 ${finding.locations.length - 12} 处位置（完整列表见 findings.json）`);
+    }
     L.push('');
   }
 
