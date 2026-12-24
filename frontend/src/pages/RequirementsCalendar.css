@@ -136,7 +136,7 @@
 }
 .cal-month-cell.is-today .cal-month-cell-num {
   background: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
   border-radius: 999px;
   padding: 1px 8px;
   font-weight: 600;
@@ -144,7 +144,7 @@
 .cal-month-cell-num { line-height: 1.4; }
 .cal-today-pill {
   background: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
   font-size: 10px;
   padding: 1px 6px;
   border-radius: 999px;

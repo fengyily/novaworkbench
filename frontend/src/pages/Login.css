@@ -75,7 +75,7 @@
   border: none;
   border-radius: 8px;
   background: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

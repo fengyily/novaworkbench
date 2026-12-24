@@ -174,22 +174,26 @@
 
 .schedules-pill.active .schedules-pill-count {
   background: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
 }
+
+/* The status variants below repaint the count with a non-brand fill, so
+   they pin their own text colour — otherwise the brand "-on" colour
+   above would land on a tone fill. */
 
 /* Pill is tinted to its status when active so the user reads both
    "what status" and "what filter" from one chip. Inactive pills
    stay neutral so the page doesn't read as a color riot. */
 .schedules-pill.active.schedules-pill-pending    { background: var(--hover); border-color: var(--line-strong); color: var(--text-2); }
-.schedules-pill.active.schedules-pill-pending    .schedules-pill-count { background: var(--line-strong); }
+.schedules-pill.active.schedules-pill-pending    .schedules-pill-count { background: var(--line-strong); color: var(--text-1); }
 .schedules-pill.active.schedules-pill-running    { background: var(--aux-teal-soft); border-color: var(--aux-teal); color: var(--aux-teal); }
-.schedules-pill.active.schedules-pill-running    .schedules-pill-count { background: var(--aux-teal); }
+.schedules-pill.active.schedules-pill-running    .schedules-pill-count { background: var(--aux-teal); color: var(--text-1); }
 .schedules-pill.active.schedules-pill-succeeded  { background: var(--tone-ok-soft); border-color: var(--tone-ok); color: var(--tone-ok-deep); }
-.schedules-pill.active.schedules-pill-succeeded  .schedules-pill-count { background: var(--tone-ok); }
+.schedules-pill.active.schedules-pill-succeeded  .schedules-pill-count { background: var(--tone-ok); color: var(--text-1); }
 .schedules-pill.active.schedules-pill-failed     { background: var(--tone-bad-soft); border-color: var(--tone-bad); color: var(--tone-bad-deep); }
-.schedules-pill.active.schedules-pill-failed     .schedules-pill-count { background: var(--tone-bad); }
+.schedules-pill.active.schedules-pill-failed     .schedules-pill-count { background: var(--tone-bad); color: var(--text-1); }
 .schedules-pill.active.schedules-pill-canceled   { background: var(--hover); border-color: var(--line); color: var(--text-2); }
-.schedules-pill.active.schedules-pill-canceled   .schedules-pill-count { background: var(--line-strong); }
+.schedules-pill.active.schedules-pill-canceled   .schedules-pill-count { background: var(--line-strong); color: var(--text-1); }
 
 /* ── Type filter — same vocabulary as kind chips ─────────────── */
 .schedules-type-chip {

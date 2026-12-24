@@ -258,13 +258,15 @@
 .builtin-badge {
   display: inline-block;
   font-size: 11px;
-  color: var(--text-1);
   background: var(--color-primary);
   padding: 1px 7px;
   border-radius: 10px;
   margin-left: 6px;
 }
-.builtin-badge { background: var(--color-text-muted); }
+/* Text on the brand fill is --brand-on; the muted .builtin-badge repaints
+   the fill, so it keeps the page text colour. */
+.admin-badge { color: var(--brand-on); }
+.builtin-badge { background: var(--color-text-muted); color: var(--text-1); }
 .disabled-badge {
   display: inline-block;
   font-size: 11px;

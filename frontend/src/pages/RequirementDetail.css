@@ -1669,7 +1669,7 @@ select.preflight-field-input {
   font-weight: 600;
   padding: 11px 18px;
   background: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
   border: 1px solid var(--color-primary);
   border-radius: 8px;
   cursor: pointer;

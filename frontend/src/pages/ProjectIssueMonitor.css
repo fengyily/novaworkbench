@@ -90,7 +90,7 @@
 
 .im-segment-tab.selected {
   background: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
   font-weight: 600;
 }
 
@@ -122,7 +122,7 @@
 .im-weekday.selected {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
   font-weight: 600;
 }
 

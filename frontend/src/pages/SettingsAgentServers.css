@@ -231,7 +231,7 @@
   font-variant-numeric: tabular-nums;
 }
 .badge-unknown    { background: var(--color-text-muted, var(--line-strong)); }
-.badge-checking   { background: var(--color-primary); }
+.badge-checking   { background: var(--color-primary); color: var(--brand-on); }
 .badge-installing { background: var(--color-accent-warm, var(--tone-live)); }
 .badge-ready      { background: var(--color-success); }
 .badge-error      { background: var(--color-error); }

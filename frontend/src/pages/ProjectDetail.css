@@ -853,7 +853,7 @@
 .project-req-chip.is-active:hover {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--text-1);
+  color: var(--brand-on);
 }
 
 /* Status-specific accents on the inactive state. Done gets an emerald hint,

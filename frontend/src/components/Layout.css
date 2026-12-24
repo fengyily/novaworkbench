@@ -115,7 +115,7 @@
 
 .app-header-admin {
   font-size: 11px;
-  color: var(--text-1);
+  color: var(--brand-on);
   background: var(--color-primary);
   padding: 1px 7px;
   border-radius: 10px;

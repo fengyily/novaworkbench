@@ -814,7 +814,7 @@ body.no-scroll {
     width: 56px; height: 56px;
     border-radius: 50%;
     background: var(--color-primary);
-    color: var(--text-1);
+    color: var(--brand-on);
     border: none;
     box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 35%, transparent);
     font-size: 26px;
