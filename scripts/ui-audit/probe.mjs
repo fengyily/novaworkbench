@@ -45,7 +45,16 @@ export function collectProbe() {
     }
     if (tag === 'select') return 'select';
     if (tag === 'textarea') return 'textarea';
-    if (tag === 'a') return 'link';
+    if (tag === 'a') {
+      // Anchors have no shared vocabulary class: every component styles its
+      // own link (.nav-item, .settings-tab, .breadcrumb-link, ...). A single
+      // `link` role therefore compared a sidebar nav row against a settings
+      // tab rail and reported the difference as drift. Key the role by the
+      // component class so R11 only compares an anchor with the same anchor.
+      // An unclassed anchor is styled purely by its context (.md-prose a,
+      // table a, ...), so it has no cross-page identity to compare.
+      return cls.length ? `link-${cls[0]}` : '';
+    }
     if (has('card')) return 'card';
     if (has('modal')) return 'modal';
     if (has('badge') || has('chip') || has('tag')) return 'badge';
