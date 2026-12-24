@@ -401,7 +401,7 @@ body.no-scroll {
   top: 16px;
   right: 16px;
   z-index: 10000;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--text-1);
   padding: 6px 12px;
@@ -409,7 +409,7 @@ body.no-scroll {
   font-weight: 500;
   border-radius: 6px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-popover);
 }
 .fullscreen-close-btn:hover {
   background: var(--surface);
