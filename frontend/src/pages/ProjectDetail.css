@@ -1039,7 +1039,6 @@
   color: var(--color-text);
 }
 .create-req-form .form-input:focus { outline: none; border-color: var(--color-primary); }
-.create-req-form textarea.form-input { font-family: inherit; resize: vertical; line-height: 1.6; }
 .create-req-form .form-row { display: flex; gap: 12px; }
 .create-req-form .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .create-req-form .form-hint { display: block; margin-top: 5px; color: var(--color-text-muted); }
