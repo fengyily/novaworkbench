@@ -123,8 +123,8 @@
 .md-prose pre {
   margin: 1em 0;
   padding: 14px 16px;
-  background: #0F172A;
-  color: #E2E8F0;
+  background: var(--well);
+  color: var(--text-2);
   border-radius: var(--radius-md);
   overflow-x: auto;
   line-height: 1.6;

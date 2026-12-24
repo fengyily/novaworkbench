@@ -346,7 +346,7 @@ export function ScheduleModal({
                 min={minRunAtLocal()}
                 onChange={e => setRunAt(e.target.value)}
               />
-              <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+              <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                 {t('schedules.modal.runAtHint')}
               </small>
             </div>
@@ -388,7 +388,7 @@ export function ScheduleModal({
                   onChange={e => setRecurTime(e.target.value)}
                   disabled={submitting}
                 />
-                <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+                <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                   {t('schedules.modal.recurTimeHint')}
                 </small>
               </div>
@@ -413,7 +413,7 @@ export function ScheduleModal({
                   stage="architect"
                   working={submitting}
                 />
-                <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+                <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                   {t('schedules.modal.modelHint')}
                 </small>
               </div>
@@ -481,7 +481,7 @@ export function ScheduleModal({
                   style={{ minWidth: 160 }}
                 />
                 {agentServers.length === 0 && (
-                  <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+                  <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                     {t('schedules.modal.designAgentServerNoHint')}
                   </small>
                 )}
@@ -499,7 +499,7 @@ export function ScheduleModal({
                   onChange={setSyncMode}
                   disabled={submitting}
                 />
-                <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+                <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                   {t('schedules.modal.syncModeHelp')}
                 </small>
               </div>
@@ -524,7 +524,7 @@ export function ScheduleModal({
                   stage="developer"
                   working={submitting}
                 />
-                <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+                <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                   {t('schedules.modal.modelHint')}
                 </small>
               </div>
@@ -580,7 +580,7 @@ export function ScheduleModal({
                   style={{ minWidth: 160 }}
                 />
                 {agentServers.length === 0 && (
-                  <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+                  <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                     {t('schedules.modal.designAgentServerNoHint')}
                   </small>
                 )}
@@ -600,7 +600,7 @@ export function ScheduleModal({
                   onChange={setSyncMode}
                   disabled={submitting}
                 />
-                <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+                <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                   {t('schedules.modal.syncModeHelp')}
                 </small>
               </div>
@@ -652,7 +652,7 @@ export function ScheduleModal({
                 placeholder={defaultBaseBranch || 'main'}
                 disabled={submitting}
               />
-              <small style={{ color: '#64748B', marginTop: 4, display: 'block' }}>
+              <small style={{ color: 'var(--text-2)', marginTop: 4, display: 'block' }}>
                 {t('requirements.detail2.designBaseBranchHelp', {
                   default: defaultBaseBranch || 'main',
                 })}

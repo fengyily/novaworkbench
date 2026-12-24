@@ -11,9 +11,9 @@
   gap: 20px;
   margin: 12px 0;
   padding: 12px 14px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: var(--radius-lg, 10px);
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
 }
 
 .req-dep-section {
@@ -24,7 +24,7 @@
 .req-dep-title {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text, #334155);
+  color: var(--color-text, var(--text-1));
   margin-bottom: 6px;
 }
 
@@ -42,12 +42,12 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
 }
 /* Unmet prerequisites — the coding gate will refuse the work until these
    are done, so they get the loud treatment. */
 .req-dep-item-unmet {
-  color: var(--color-danger, #dc2626);
+  color: var(--color-danger);
   font-weight: 500;
 }
 
@@ -66,18 +66,18 @@
   font-size: 11px;
   padding: 1px 6px;
   border-radius: 10px;
-  background: var(--color-active, #eef2ff);
-  color: var(--color-text-muted, #64748b);
+  background: var(--color-active, var(--brand-soft));
+  color: var(--color-text-muted, var(--text-2));
 }
 .req-dep-item-unmet .req-dep-status {
-  background: var(--color-danger-soft, #fee2e2);
-  color: var(--color-danger, #dc2626);
+  background: var(--color-danger-soft, var(--tone-bad-soft));
+  color: var(--color-danger);
 }
 
 .req-dep-empty,
 .req-dep-hint {
   font-size: 11px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
 }
 .req-dep-hint {
   margin-top: 6px;

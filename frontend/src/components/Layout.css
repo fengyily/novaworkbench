@@ -115,7 +115,7 @@
 
 .app-header-admin {
   font-size: 11px;
-  color: #fff;
+  color: var(--text-1);
   background: var(--color-primary);
   padding: 1px 7px;
   border-radius: 10px;
@@ -175,13 +175,50 @@
 .sidebar-close-btn:hover { color: var(--color-text); background: var(--color-hover); }
 
 .app-sidebar {
-  width: 220px;
+  width: var(--sidebar-w);
   background: var(--color-surface);
   border-right: 1px solid var(--color-border);
   padding: 12px 0;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+}
+
+/* Sidebar groups — the label is a structural eyebrow, so it uses the mono
+   face and the muted step rather than competing with the nav labels. */
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+.nav-group-label {
+  padding: 10px 20px 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Theme toggle — a plain icon button in the top bar. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+.theme-toggle:hover {
+  background: var(--hover);
+  color: var(--text-1);
 }
 
 .nav-item {
@@ -247,8 +284,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #10B981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+  background: var(--tone-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-ok) 18%, transparent);
   flex-shrink: 0;
 }
 
@@ -481,4 +518,28 @@
      on phones. Hide it on mobile and let users verify the server via the
      settings page when they need to. */
   .app-footer { display: none; }
+}
+
+/* ── Compact sidebar (1024–1279px) ───────────────────────────────────────
+   The rail collapses to icons so the content column keeps its width on
+   laptop screens; the label is hidden but stays in the accessibility tree
+   (it is the link text), and the group eyebrow is dropped. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .app-sidebar {
+    width: var(--sidebar-w-collapsed);
+  }
+  .nav-group-label { display: none; }
+  .nav-item {
+    justify-content: center;
+    padding: 10px 0;
+  }
+  .nav-item > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nav-item { position: relative; }
 }

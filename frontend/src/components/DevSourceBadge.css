@@ -25,16 +25,16 @@
 
 .dev-source-badge.is-agent {
   /* Indigo primary — the agent path is the "powered" state. */
-  background: rgba(79, 70, 229, 0.08);
-  border-color: rgba(79, 70, 229, 0.25);
-  color: #4338ca;
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 25%, transparent);
+  color: var(--brand-deep);
 }
 
 .dev-source-badge.is-local {
   /* Slate — neutral, deliberately quieter than the agent variant. */
   background: rgba(100, 116, 139, 0.08);
   border-color: rgba(100, 116, 139, 0.22);
-  color: #475569;
+  color: var(--text-2);
 }
 
 .dev-source-badge .dsb-label {
@@ -66,7 +66,7 @@
 .dev-source-badge .dsb-model {
   padding-left: 6px;
   margin-left: 2px;
-  border-left: 1px solid rgba(79, 70, 229, 0.25);
+  border-left: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
 }

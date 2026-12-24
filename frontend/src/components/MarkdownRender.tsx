@@ -19,20 +19,13 @@ import remarkGfm from 'remark-gfm';
 import mermaid from 'mermaid';
 import { authedFetch } from '../api/client';
 import { removeMermaidLeftovers } from '../utils/mermaidCleanup';
+import { initMermaid } from '../utils/mermaidTheme';
+import { subscribeTheme } from '../utils/theme';
 import './MarkdownRender.css';
 
-let mermaidReady = false;
-function ensureMermaid() {
-  if (mermaidReady) return;
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: 'neutral',
-    securityLevel: 'loose',
-    fontFamily: 'inherit',
-    suppressErrorRendering: true,
-  });
-  mermaidReady = true;
-}
+// Mermaid is initialized per theme (see utils/mermaidTheme) rather than once:
+// switching the app theme must re-render the diagrams too.
+const ensureMermaid = initMermaid;
 
 let mermaidSerial = 0;
 function nextMermaidId(): string {
@@ -105,6 +98,10 @@ function MermaidBlock({ source }: { source: string }) {
   const [id] = useState(() => nextMermaidId());
   const [svg, setSvg] = useState<string>('');
   const [error, setError] = useState<string>('');
+  // Bumped on every theme change so the diagram re-renders in the new palette.
+  const [themeTick, setThemeTick] = useState(0);
+
+  useEffect(() => subscribeTheme(() => setThemeTick((n) => n + 1)), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +118,7 @@ function MermaidBlock({ source }: { source: string }) {
     return () => {
       cancelled = true;
     };
-  }, [id, source]);
+  }, [id, source, themeTick]);
 
   if (error) {
     return (

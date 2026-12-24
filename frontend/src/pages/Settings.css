@@ -107,7 +107,7 @@
   border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-1);
   letter-spacing: 0.3px;
 }
 
@@ -145,8 +145,8 @@
 /* Shared by SettingsTokens + SettingsAgentServers — keeps the AES-256-GCM
    notice visually consistent across settings pages. */
 .settings-section .security-banner {
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: color-mix(in srgb, var(--tone-live) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-live) 30%, transparent);
   border-radius: 6px;
   padding: 10px 12px;
   font-size: 12px;
@@ -169,8 +169,8 @@
   margin-top: 4px;
   padding: 2px 8px;
   border-radius: 10px;
-  background: rgba(16, 185, 129, 0.12);
-  color: #047857;
+  background: color-mix(in srgb, var(--tone-ok) 12%, transparent);
+  color: var(--tone-ok-deep);
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, monospace;
   letter-spacing: 0.02;
@@ -234,7 +234,7 @@
 }
 
 .btn-danger-link:hover:not(:disabled) {
-  background: #fee2e2;
+  background: var(--tone-bad-soft);
 }
 
 .btn-danger-link:disabled {
@@ -258,7 +258,7 @@
 .builtin-badge {
   display: inline-block;
   font-size: 11px;
-  color: #fff;
+  color: var(--text-1);
   background: var(--color-primary);
   padding: 1px 7px;
   border-radius: 10px;
@@ -269,7 +269,7 @@
   display: inline-block;
   font-size: 11px;
   color: var(--color-error);
-  background: rgba(239, 68, 68, 0.1);
+  background: color-mix(in srgb, var(--tone-bad) 10%, transparent);
   padding: 1px 7px;
   border-radius: 10px;
   margin-left: 6px;

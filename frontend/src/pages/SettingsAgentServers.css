@@ -30,10 +30,10 @@
      a screaming alert — the encryption message is preventive guidance,
      not an error condition. */
   background: rgba(253, 252, 248, 0.85);
-  border: 1px solid rgba(217, 119, 6, 0.22);
-  border-left: 3px solid var(--color-accent-warm, #D97706);
+  border: 1px solid color-mix(in srgb, var(--tone-live) 22%, transparent);
+  border-left: 3px solid var(--color-accent-warm, var(--tone-live-deep));
   border-radius: 6px;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   font-size: 13px;
   line-height: 1.6;
   backdrop-filter: blur(6px);
@@ -105,12 +105,12 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-primary, #4F46E5);
+  background: var(--color-primary);
   flex-shrink: 0;
   animation: agent-pulse-ring 1.6s ease-in-out infinite;
 }
 @keyframes agent-pulse-ring {
-  0%   { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent); }
   70%  { box-shadow: 0 0 0 7px rgba(79, 70, 229, 0); }
   100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
 }
@@ -121,7 +121,7 @@
   align-items: center;
   flex-wrap: wrap;
   font-size: 13px;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted, var(--text-2));
 }
 /* The SSH connection string reads as a terminal prompt: "$ ssh user@host:port".
    The "$ ssh" prefix lives in its own span (.server-card-ssh-prompt) so it
@@ -137,21 +137,21 @@
   gap: 6px;
 }
 .server-card-ssh-prompt {
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   user-select: none;
 }
 .server-card-ssh-host {
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
 }
 
 .server-card-check-time {
   font-size: 12px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 .server-card-result {
   margin-top: 6px;
   font-size: 13px;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   /* Long check_result strings (multi-line install summaries) shouldn't
      stretch the card; ellipsize with a hover-to-expand fallback to <pre>. */
   display: -webkit-box;
@@ -176,7 +176,7 @@
   justify-content: space-between;
   align-items: center;
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   margin-bottom: 6px;
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -193,7 +193,7 @@
   display: inline-block;
   width: 7px;
   height: 12px;
-  background: #10B981;
+  background: var(--tone-ok);
   margin-left: 4px;
   animation: caret-blink 1s steps(2) infinite;
   vertical-align: middle;
@@ -204,8 +204,8 @@
 }
 
 .server-card-log {
-  background: #0F172A;
-  color: #E2E8F0;
+  background: var(--well);
+  color: var(--text-2);
   font-family: var(--font-mono, ui-monospace, 'SF Mono', Consolas, monospace);
   font-size: 12px;
   line-height: 1.55;
@@ -227,19 +227,19 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.3px;
-  color: #FFF;
+  color: var(--text-1);
   font-variant-numeric: tabular-nums;
 }
-.badge-unknown    { background: var(--color-text-muted, #94A3B8); }
-.badge-checking   { background: var(--color-primary, #4F46E5); }
-.badge-installing { background: var(--color-accent-warm, #D97706); }
-.badge-ready      { background: var(--color-success, #10B981); }
-.badge-error      { background: var(--color-error, #EF4444); }
+.badge-unknown    { background: var(--color-text-muted, var(--line-strong)); }
+.badge-checking   { background: var(--color-primary); }
+.badge-installing { background: var(--color-accent-warm, var(--tone-live)); }
+.badge-ready      { background: var(--color-success); }
+.badge-error      { background: var(--color-error); }
 
 .btn-link {
   background: none;
   border: 0;
-  color: var(--color-primary, #4F46E5);
+  color: var(--color-primary);
   cursor: pointer;
   padding: 0;
   font: inherit;
@@ -248,10 +248,10 @@
 .btn-link:hover { text-decoration: underline; }
 
 .btn-danger {
-  background: var(--color-error, #EF4444);
-  color: #FFF;
+  background: var(--color-error);
+  color: var(--tone-bad-on);
 }
-.btn-danger:hover:not(:disabled) { background: #DC2626; }
+.btn-danger:hover:not(:disabled) { background: var(--tone-bad); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Parchment empty state — matches the global mobile-empty mark so the
@@ -260,7 +260,7 @@
 .empty-state {
   padding: 36px 16px;
   text-align: center;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   background: rgba(253, 252, 248, 0.7);
   border: 1px dashed rgba(226, 232, 240, 0.9);
   border-radius: 8px;
@@ -276,42 +276,42 @@
 .empty-state-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   margin-bottom: 4px;
 }
 .empty-state-desc {
   font-size: 12.5px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .loading {
   padding: 16px;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted, var(--text-2));
   text-align: center;
 }
 
 .form-error {
   margin: 8px 0;
   padding: 8px 12px;
-  background: rgba(239, 68, 68, 0.08);
-  border-left: 3px solid var(--color-error, #EF4444);
+  background: color-mix(in srgb, var(--tone-bad) 8%, transparent);
+  border-left: 3px solid var(--color-error);
   border-radius: 4px;
-  color: #B91C1C;
+  color: var(--tone-bad-deep);
   font-size: 13px;
 }
 .form-toast {
   margin: 8px 0;
   padding: 8px 12px;
-  background: rgba(16, 185, 129, 0.08);
-  border-left: 3px solid var(--color-success, #10B981);
+  background: color-mix(in srgb, var(--tone-ok) 8%, transparent);
+  border-left: 3px solid var(--color-success);
   border-radius: 4px;
-  color: #047857;
+  color: var(--tone-ok-deep);
   font-size: 13px;
 }
 
 .hint {
   margin-left: 8px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   font-size: 12px;
   font-weight: normal;
 }
@@ -408,7 +408,7 @@
 .modal-content textarea:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 12%, transparent);
 }
 
 .modal-content .form-actions {
@@ -479,7 +479,7 @@
 }
 .server-card-inventory--empty {
   font-size: 12px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   font-style: italic;
   border-top: none;
   padding-top: 0;
@@ -491,7 +491,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-secondary, #475569);
+  color: var(--color-text-secondary, var(--text-2));
   user-select: none;
   list-style: none;
 }
@@ -499,7 +499,7 @@
 .server-card-inventory-summary .inv-glyph { font-size: 12px; }
 .server-card-inventory-summary .inv-time {
   font-weight: 400;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .server-card-inventory-body {
@@ -519,7 +519,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   margin-bottom: 6px;
 }
 .inv-row {
@@ -532,14 +532,14 @@
 }
 .inv-label {
   flex: 0 0 90px;
-  color: var(--color-text-secondary, #475569);
+  color: var(--color-text-secondary, var(--text-2));
   font-weight: 500;
 }
 .inv-value {
   flex: 1 1 auto;
   font-family: var(--font-mono, ui-monospace, 'SF Mono', Consolas, monospace);
   font-size: 11.5px;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   text-align: left;
   background: none;
   border: 0;
@@ -557,11 +557,11 @@
   transition: background 0.12s;
 }
 .inv-value--copyable:hover {
-  background: rgba(79, 70, 229, 0.08);
-  color: var(--color-primary, #4F46E5);
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  color: var(--color-primary);
 }
 .inv-value--empty {
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   font-family: inherit;
 }
 .inv-paths {

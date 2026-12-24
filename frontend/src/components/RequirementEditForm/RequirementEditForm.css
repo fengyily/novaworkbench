@@ -9,7 +9,7 @@
 .req-edit-form .req-edit-id {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .req-edit-form .req-edit-title-input {
@@ -36,8 +36,8 @@
   bottom: 0;
   margin: 8px -18px -16px;
   padding: 12px 18px;
-  background: var(--color-surface, #fff);
-  border-top: 1px solid var(--color-border, #E2E8F0);
+  background: var(--color-surface, var(--surface));
+  border-top: 1px solid var(--color-border, var(--line));
   border-radius: 0 0 8px 8px;
 }
 

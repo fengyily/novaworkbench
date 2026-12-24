@@ -9,13 +9,10 @@
 import { useEffect, useState } from 'react';
 import mermaid from 'mermaid';
 import { removeMermaidLeftovers } from '../utils/mermaidCleanup';
+import { initMermaid } from '../utils/mermaidTheme';
+import { subscribeTheme } from '../utils/theme';
 
-let ready = false;
-function ensureMermaid() {
-  if (ready) return;
-  mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose', fontFamily: 'inherit', suppressErrorRendering: true });
-  ready = true;
-}
+const ensureMermaid = initMermaid;
 
 let previewSerial = 0;
 function nextId(): string {
@@ -32,6 +29,10 @@ export default function DiagramPreview({ source, className }: Props) {
   const [id] = useState(nextId);
   const [svg, setSvg] = useState<string>('');
   const [error, setError] = useState<string>('');
+  // Re-render the preview when the app theme changes.
+  const [themeTick, setThemeTick] = useState(0);
+
+  useEffect(() => subscribeTheme(() => setThemeTick((n) => n + 1)), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +60,7 @@ export default function DiagramPreview({ source, className }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [id, source]);
+  }, [id, source, themeTick]);
 
   if (error) {
     return (

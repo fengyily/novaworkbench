@@ -138,7 +138,7 @@
 .qa-peek-errtext {
   margin: 0;
   font-size: 12px;
-  color: var(--color-error-deep, #b91c1c);
+  color: var(--color-error-deep, var(--tone-bad-deep));
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -151,7 +151,7 @@
   color: var(--color-text-muted);
 }
 .qa-peek-fresh {
-  color: var(--color-warning-deep, #b45309);
+  color: var(--color-warning-deep, var(--tone-live-deep));
 }
 
 @media (max-width: 768px) {

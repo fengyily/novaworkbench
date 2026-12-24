@@ -216,7 +216,7 @@ export async function exportDesignPdf(input: DesignExportInput): Promise<void> {
         margin: [12, 12, 14, 12],
         filename,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: 'var(--surface)' },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         enableLinks: true,
         // Drive pagination by element boundaries instead of slicing one tall

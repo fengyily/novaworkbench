@@ -6358,8 +6358,8 @@ export default function RequirementDetail() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
-                    color: '#b45309',
-                    background: '#fef3c7',
+                    color: 'var(--tone-live-deep)',
+                    background: 'var(--tone-live-soft)',
                     padding: '4px 8px',
                     borderRadius: 4,
                     fontSize: 12,
@@ -7378,8 +7378,8 @@ function PendingScheduleHint({
     <span
       style={{
         fontSize: 12,
-        color: '#0e7490',
-        background: '#cffafe',
+        color: 'var(--aux-teal)',
+        background: 'var(--aux-teal-soft)',
         borderRadius: 4,
         padding: '4px 8px',
         display: 'inline-flex',

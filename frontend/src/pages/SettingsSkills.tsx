@@ -292,18 +292,18 @@ export default function SettingsSkills() {
 
       {/* Usage hint */}
       <div style={{
-        background: '#EEF2FF',
+        background: 'var(--brand-soft)',
         border: '1px solid #C7D2FE',
         borderRadius: 8,
         padding: '10px 14px',
         marginBottom: 16,
         fontSize: 13,
-        color: '#3730A3',
+        color: 'var(--aux-violet)',
         lineHeight: 1.6,
       }}>
         <strong>{t('settings.skills.usagePrefix')}</strong>{t('settings.skills.usage1')}
-        {' '}<code style={{ background: '#C7D2FE', padding: '1px 4px', borderRadius: 3 }}>.claude/agents/&lt;slug&gt;.md</code>{t('settings.skills.usage2')}
-        <code style={{ background: '#C7D2FE', padding: '1px 4px', borderRadius: 3 }}>/slug</code>{t('settings.skills.usage3')}
+        {' '}<code style={{ background: 'var(--brand-soft)', padding: '1px 4px', borderRadius: 3 }}>.claude/agents/&lt;slug&gt;.md</code>{t('settings.skills.usage2')}
+        <code style={{ background: 'var(--brand-soft)', padding: '1px 4px', borderRadius: 3 }}>/slug</code>{t('settings.skills.usage3')}
       </div>
 
       {/* Tabs */}
@@ -335,28 +335,28 @@ export default function SettingsSkills() {
       {activeTab === 'installed' && (
         <>
           {loading ? (
-            <div style={{ color: '#64748B' }}>{t('settings.skills.loading')}</div>
+            <div style={{ color: 'var(--text-2)' }}>{t('settings.skills.loading')}</div>
           ) : skills.length === 0 ? (
-            <div style={{ color: '#64748B', padding: 20, textAlign: 'center' }}>
+            <div style={{ color: 'var(--text-2)', padding: 20, textAlign: 'center' }}>
               {t('settings.skills.empty')}
             </div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ background: '#F8FAFC', textAlign: 'left' }}>
-                  <th style={{ padding: '8px 12px', color: '#64748B', fontWeight: 500 }}>{t('settings.skills.colName')}</th>
-                  <th style={{ padding: '8px 12px', color: '#64748B', fontWeight: 500 }}>Slug</th>
-                  <th style={{ padding: '8px 12px', color: '#64748B', fontWeight: 500 }}>{t('settings.skills.colDesc')}</th>
-                  <th style={{ padding: '8px 12px', color: '#64748B', fontWeight: 500, width: 90 }}>{t('settings.skills.colEnabled')}</th>
-                  <th style={{ padding: '8px 12px', color: '#64748B', fontWeight: 500 }}>{t('settings.skills.colActions')}</th>
+                <tr style={{ background: 'var(--canvas)', textAlign: 'left' }}>
+                  <th style={{ padding: '8px 12px', color: 'var(--text-2)', fontWeight: 500 }}>{t('settings.skills.colName')}</th>
+                  <th style={{ padding: '8px 12px', color: 'var(--text-2)', fontWeight: 500 }}>Slug</th>
+                  <th style={{ padding: '8px 12px', color: 'var(--text-2)', fontWeight: 500 }}>{t('settings.skills.colDesc')}</th>
+                  <th style={{ padding: '8px 12px', color: 'var(--text-2)', fontWeight: 500, width: 90 }}>{t('settings.skills.colEnabled')}</th>
+                  <th style={{ padding: '8px 12px', color: 'var(--text-2)', fontWeight: 500 }}>{t('settings.skills.colActions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {skills.map((sk) => (
                   <tr key={sk.id} style={{ borderTop: '1px solid #F1F5F9' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 500 }}>{sk.name}</td>
-                    <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#64748B' }}>{sk.slug}</td>
-                    <td style={{ padding: '10px 12px', color: '#64748B', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: 'var(--text-2)' }}>{sk.slug}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-2)', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {sk.description || '—'}
                     </td>
                     <td style={{ padding: '10px 12px' }}>
@@ -380,7 +380,7 @@ export default function SettingsSkills() {
                             width: 16,
                             height: 16,
                             borderRadius: '50%',
-                            background: '#fff',
+                            background: 'var(--surface)',
                             boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
                             transition: 'left 0.2s',
                           }} />
@@ -457,7 +457,7 @@ export default function SettingsSkills() {
             </div>
           </div>
 
-          {marketError && <div style={{ color: '#EF4444', marginBottom: 12 }}>{marketError}</div>}
+          {marketError && <div style={{ color: 'var(--tone-bad)', marginBottom: 12 }}>{marketError}</div>}
 
           {/* Search */}
           {!marketLoading && marketSkills.length > 0 && (
@@ -471,9 +471,9 @@ export default function SettingsSkills() {
           )}
 
           {marketLoading ? (
-            <div style={{ color: '#64748B', padding: 20, textAlign: 'center' }}>{t('settings.skills.marketLoading')}</div>
+            <div style={{ color: 'var(--text-2)', padding: 20, textAlign: 'center' }}>{t('settings.skills.marketLoading')}</div>
           ) : filteredMarketSkills.length === 0 ? (
-            <div style={{ color: '#64748B', padding: 20, textAlign: 'center' }}>
+            <div style={{ color: 'var(--text-2)', padding: 20, textAlign: 'center' }}>
               {q ? t('settings.skills.marketNoMatch', { q: searchQuery }) : t('settings.skills.marketEmpty')}
             </div>
           ) : (
@@ -496,9 +496,9 @@ export default function SettingsSkills() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 600, marginBottom: 4 }}>{mk.name}</div>
                       {mk.description && (
-                        <div style={{ color: '#64748B', fontSize: 13, marginBottom: 4 }}>{mk.description}</div>
+                        <div style={{ color: 'var(--text-2)', fontSize: 13, marginBottom: 4 }}>{mk.description}</div>
                       )}
-                      <code style={{ fontSize: 12, color: '#94A3B8' }}>{mk.slug}</code>
+                      <code style={{ fontSize: 12, color: 'var(--text-3)' }}>{mk.slug}</code>
                     </div>
                     <button
                       className={`btn btn-sm ${installed ? 'btn-secondary' : 'btn-primary'}`}
@@ -524,7 +524,7 @@ export default function SettingsSkills() {
               >
                 {t('settings.skills.prevPage')}
               </button>
-              <span style={{ color: '#64748B', fontSize: 13 }}>
+              <span style={{ color: 'var(--text-2)', fontSize: 13 }}>
                 {t('settings.skills.pageInfo', { page: clampedPage, total: totalPages })}
               </span>
               <button
@@ -542,7 +542,7 @@ export default function SettingsSkills() {
       {/* Command Install Tab */}
       {activeTab === 'command' && (
         <div>
-          <div style={{ color: '#64748B', fontSize: 13, marginBottom: 12, lineHeight: 1.6 }}>
+          <div style={{ color: 'var(--text-2)', fontSize: 13, marginBottom: 12, lineHeight: 1.6 }}>
             {t('settings.skills.commandHint')}
           </div>
 
@@ -573,12 +573,12 @@ export default function SettingsSkills() {
             </button>
           </div>
 
-          {commandError && <div style={{ color: '#EF4444', marginBottom: 12 }}>{commandError}</div>}
+          {commandError && <div style={{ color: 'var(--tone-bad)', marginBottom: 12 }}>{commandError}</div>}
 
           {discoverLoading ? (
-            <div style={{ color: '#64748B', padding: 20, textAlign: 'center' }}>{t('settings.skills.loading')}</div>
+            <div style={{ color: 'var(--text-2)', padding: 20, textAlign: 'center' }}>{t('settings.skills.loading')}</div>
           ) : discovered.length === 0 ? (
-            <div style={{ color: '#64748B', padding: 20, textAlign: 'center' }}>
+            <div style={{ color: 'var(--text-2)', padding: 20, textAlign: 'center' }}>
               {t('settings.skills.commandEmpty')}
             </div>
           ) : (
@@ -601,9 +601,9 @@ export default function SettingsSkills() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 600, marginBottom: 4 }}>{mk.name}</div>
                       {mk.description && (
-                        <div style={{ color: '#64748B', fontSize: 13, marginBottom: 4 }}>{mk.description}</div>
+                        <div style={{ color: 'var(--text-2)', fontSize: 13, marginBottom: 4 }}>{mk.description}</div>
                       )}
-                      <code style={{ fontSize: 12, color: '#94A3B8' }}>{mk.slug}</code>
+                      <code style={{ fontSize: 12, color: 'var(--text-3)' }}>{mk.slug}</code>
                     </div>
                     <button
                       className={`btn btn-sm ${integrated ? 'btn-secondary' : 'btn-primary'}`}
@@ -685,7 +685,7 @@ export default function SettingsSkills() {
               <label htmlFor="skill-enabled">{t('settings.skills.modal.enabled')}</label>
             </div>
 
-            {error && <div style={{ color: '#EF4444', marginBottom: 12 }}>{error}</div>}
+            {error && <div style={{ color: 'var(--tone-bad)', marginBottom: 12 }}>{error}</div>}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button className="btn btn-secondary" onClick={() => setShowModal(false)}>

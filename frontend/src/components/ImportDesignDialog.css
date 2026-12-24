@@ -34,7 +34,7 @@
   border: 0;
   font-size: 22px;
   line-height: 1;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 4px;
@@ -42,7 +42,7 @@
 
 .import-design-close:hover:not(:disabled) {
   background: var(--color-bg-hover, rgba(0, 0, 0, 0.05));
-  color: var(--color-text, #1f2937);
+  color: var(--color-text, var(--text-1));
 }
 
 .import-design-close:disabled {
@@ -53,7 +53,7 @@
 .import-design-tabs {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  border-bottom: 1px solid var(--color-border, var(--line));
   margin-bottom: 12px;
 }
 
@@ -63,18 +63,18 @@
   border-bottom: 2px solid transparent;
   padding: 8px 16px;
   font-size: 14px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
 }
 
 .import-design-tab:hover:not(:disabled) {
-  color: var(--color-text, #1f2937);
+  color: var(--color-text, var(--text-1));
 }
 
 .import-design-tab.is-active {
-  color: var(--color-primary, #4f46e5);
-  border-bottom-color: var(--color-primary, #4f46e5);
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
   font-weight: 500;
 }
 
@@ -90,22 +90,22 @@
   font-size: 13px;
   line-height: 1.5;
   padding: 10px 12px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 6px;
-  background: var(--color-bg-input, #fff);
-  color: var(--color-text, #1f2937);
+  background: var(--color-bg-input, var(--surface));
+  color: var(--color-text, var(--text-1));
   resize: vertical;
   box-sizing: border-box;
 }
 
 .import-design-textarea:focus {
-  outline: 2px solid var(--color-primary, #4f46e5);
+  outline: 2px solid var(--color-primary);
   outline-offset: -1px;
   border-color: transparent;
 }
 
 .import-design-textarea:disabled {
-  background: var(--color-bg-disabled, #f3f4f6);
+  background: var(--color-bg-disabled, var(--hover));
   cursor: not-allowed;
 }
 
@@ -113,12 +113,12 @@
   margin-top: 6px;
   text-align: right;
   font-size: 12px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   font-variant-numeric: tabular-nums;
 }
 
 .import-design-char-count.is-over {
-  color: var(--color-error, #ef4444);
+  color: var(--color-error);
   font-weight: 500;
 }
 
@@ -129,31 +129,31 @@
 .import-design-selected {
   margin-top: 8px;
   font-size: 13px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   word-break: break-all;
 }
 
 .import-design-loaded-hint {
-  color: var(--color-success, #10b981);
+  color: var(--color-success);
 }
 
 .import-design-preview {
   margin-top: 12px;
   font-size: 13px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 6px;
-  background: var(--color-bg-subtle, #f8fafc);
+  background: var(--color-bg-subtle, var(--canvas));
 }
 
 .import-design-preview summary {
   cursor: pointer;
   padding: 8px 12px;
   user-select: none;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
 }
 
 .import-design-preview summary:hover {
-  color: var(--color-text, #1f2937);
+  color: var(--color-text, var(--text-1));
 }
 
 .import-design-preview-body {
@@ -166,13 +166,13 @@
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--color-text, #1f2937);
+  color: var(--color-text, var(--text-1));
 }
 
 .import-design-warn {
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  color: #92400e;
+  background: color-mix(in srgb, var(--tone-live) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-live) 30%, transparent);
+  color: var(--tone-live-deep);
   padding: 8px 12px;
   border-radius: 6px;
   font-size: 13px;
@@ -180,9 +180,9 @@
 }
 
 .import-design-error {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #b91c1c;
+  background: color-mix(in srgb, var(--tone-bad) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-bad) 30%, transparent);
+  color: var(--tone-bad-deep);
   padding: 8px 12px;
   border-radius: 6px;
   font-size: 13px;

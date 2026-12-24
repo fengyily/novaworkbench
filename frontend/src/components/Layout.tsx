@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../utils/auth';
 import LanguageSwitcher from '../i18n/LanguageSwitcher';
+import ThemeToggle from './ThemeToggle';
 import {
   IconDashboard,
   IconFolder,
@@ -35,17 +36,29 @@ const JobsIcon = (p: NavIconProps) => <IconRobot size={18} {...p} />;
 // freeze the language at import time, while a key resolves on every render.
 // `as const` keeps the literal key types so `t(item.labelKey)` stays
 // compile-checked against the resource tree.
+type NavGroup = 'work' | 'run' | 'knowledge' | 'system';
+
 const navItems = [
-  { to: '/', labelKey: 'nav.dashboard', end: true, permission: 'menu.dashboard', shortLabelKey: 'nav.dashboard', Icon: DashboardIcon },
-  { to: '/projects', labelKey: 'nav.projects', end: false, permission: 'menu.projects', shortLabelKey: 'nav.projects', Icon: FolderIcon },
-  { to: '/requirements', labelKey: 'nav.requirements', end: false, permission: 'menu.projects', shortLabelKey: 'nav.requirements', Icon: RequirementsIcon },
-  { to: '/cross-requirements', labelKey: 'nav.crossRequirements', end: false, permission: 'menu.cross_requirements', shortLabelKey: 'nav.crossRequirements', Icon: CrossProjectsIcon },
+  { to: '/', labelKey: 'nav.dashboard', end: true, permission: 'menu.dashboard', shortLabelKey: 'nav.dashboard', Icon: DashboardIcon, group: 'work' as NavGroup },
+  { to: '/projects', labelKey: 'nav.projects', end: false, permission: 'menu.projects', shortLabelKey: 'nav.projects', Icon: FolderIcon, group: 'work' as NavGroup },
+  { to: '/requirements', labelKey: 'nav.requirements', end: false, permission: 'menu.projects', shortLabelKey: 'nav.requirements', Icon: RequirementsIcon, group: 'work' as NavGroup },
+  { to: '/cross-requirements', labelKey: 'nav.crossRequirements', end: false, permission: 'menu.cross_requirements', shortLabelKey: 'nav.crossRequirements', Icon: CrossProjectsIcon, group: 'work' as NavGroup },
   // Jobs board — deliberately right after /requirements: it is the high-frequency
   // entry point, so it takes the 4th mobile tab-bar slot.
-  { to: '/jobs', labelKey: 'nav.jobs', end: false, permission: 'menu.jobs', shortLabelKey: 'nav.jobsShort', Icon: JobsIcon },
-  { to: '/schedules', labelKey: 'nav.schedules', end: false, permission: 'menu.projects', shortLabelKey: 'nav.schedulesShort', Icon: ScheduleIcon },
-  { to: '/reports', labelKey: 'nav.reports', end: false, permission: 'menu.reports', shortLabelKey: 'nav.reports', Icon: ReportIcon },
+  { to: '/jobs', labelKey: 'nav.jobs', end: false, permission: 'menu.jobs', shortLabelKey: 'nav.jobsShort', Icon: JobsIcon, group: 'run' as NavGroup },
+  { to: '/schedules', labelKey: 'nav.schedules', end: false, permission: 'menu.projects', shortLabelKey: 'nav.schedulesShort', Icon: ScheduleIcon, group: 'run' as NavGroup },
+  { to: '/reports', labelKey: 'nav.reports', end: false, permission: 'menu.reports', shortLabelKey: 'nav.reports', Icon: ReportIcon, group: 'run' as NavGroup },
 ] as const;
+
+// Sidebar groups, in reading order. The assistant and settings entries are
+// permission-gated separately below, so they are appended to their group
+// only when visible.
+const NAV_GROUPS: { key: NavGroup; labelKey: `nav.groups.${NavGroup}` }[] = [
+  { key: 'work', labelKey: 'nav.groups.work' },
+  { key: 'run', labelKey: 'nav.groups.run' },
+  { key: 'knowledge', labelKey: 'nav.groups.knowledge' },
+  { key: 'system', labelKey: 'nav.groups.system' },
+];
 
 // NovaWorkbench mark — a deep-midnight rounded slab (the "workbench") with
 // a bone-white "N" whose diagonal stroke is replaced by a three-dot
@@ -265,6 +278,7 @@ export default function Layout() {
           )}
         </div>
         <div className="app-header-right">
+          <ThemeToggle />
           <LanguageSwitcher />
           {user && (
             <span className="app-header-user">
@@ -292,39 +306,50 @@ export default function Layout() {
             <span className="app-logo"><NovaLogo size={28} /><span className="app-logo-wordmark"><span className="app-logo-nova">Nova</span>Workbench</span></span>
             <button className="sidebar-close-btn" aria-label={t('nav.closeNav')} onClick={closeSidebar}>✕</button>
           </div>
-          {visibleItems.map((item) => {
-            const Icon = item.Icon;
+          {NAV_GROUPS.map((group) => {
+            const items = visibleItems.filter((item) => item.group === group.key);
+            const showChat = group.key === 'knowledge' && hasPermission('menu.chat');
+            const showSettings = group.key === 'system' && hasPermission('menu.settings');
+            if (!items.length && !showChat && !showSettings) return null;
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-                onClick={closeSidebar}
-              >
-                <span className="nav-item-icon" aria-hidden="true">
-                  <Icon />
-                </span>
-                <span>{t(item.labelKey)}</span>
-              </NavLink>
+              <div className="nav-group" key={group.key}>
+                <span className="nav-group-label">{t(group.labelKey)}</span>
+                {items.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                      onClick={closeSidebar}
+                    >
+                      <span className="nav-item-icon" aria-hidden="true">
+                        <Icon />
+                      </span>
+                      <span>{t(item.labelKey)}</span>
+                    </NavLink>
+                  );
+                })}
+                {showChat && (
+                  <NavLink to="/chat" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                    <span className="nav-item-icon" aria-hidden="true">
+                      <IconSparkles size={18} />
+                    </span>
+                    <span>{t('nav.chat')}</span>
+                  </NavLink>
+                )}
+                {showSettings && (
+                  <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                    <span className="nav-item-icon" aria-hidden="true">
+                      <IconSettings size={18} />
+                    </span>
+                    <span>{t('nav.settings')}</span>
+                  </NavLink>
+                )}
+              </div>
             );
           })}
-          {hasPermission('menu.chat') && (
-            <NavLink to="/chat" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
-              <span className="nav-item-icon" aria-hidden="true">
-                <IconSparkles size={18} />
-              </span>
-              <span>{t('nav.chat')}</span>
-            </NavLink>
-          )}
-          {hasPermission('menu.settings') && (
-            <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
-              <span className="nav-item-icon" aria-hidden="true">
-                <IconSettings size={18} />
-              </span>
-              <span>{t('nav.settings')}</span>
-            </NavLink>
-          )}
         </nav>
         <main className="app-main">
           <Outlet />

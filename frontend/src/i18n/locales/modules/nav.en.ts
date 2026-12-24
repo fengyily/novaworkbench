@@ -17,6 +17,17 @@ export const nav = {
   closeNav: 'Close navigation',
   mainNav: 'Main navigation',
   back: 'Back',
+  theme: {
+    dark: 'dark',
+    light: 'light',
+    switchTo: 'Switch to the {{theme}} theme',
+  },
+  groups: {
+    work: 'Work',
+    run: 'Run',
+    knowledge: 'Knowledge',
+    system: 'System',
+  },
   footerRunning: 'Service running',
   section: {
     jobs: 'Jobs',

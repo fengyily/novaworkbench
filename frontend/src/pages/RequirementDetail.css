@@ -3,7 +3,7 @@
 .detail-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 
 /* Edit-modal skip_analysis row — replaces the inline `<label style>` and
-   the previous `<small>` token typo (`var(--text-secondary, ...)` was
+   the previous `<small>` token typo (`var(--text-secondary)` was
    pointing at the wrong CSS variable name; the correct one is
    `var(--color-text-secondary)`). The label row keeps its inline-flex
    so the checkbox + caption stay aligned, but no longer overrides
@@ -59,9 +59,9 @@
 /* Priority — same palette it always had (red/amber/green), now wearing
    the shared padding/border. */
 .priority-tag { /* colors via .detail-meta > * */ }
-.priority-tag.high { background: #fee2e2; color: #b91c1c; }
-.priority-tag.medium { background: #fef3c7; color: #b45309; }
-.priority-tag.low { background: #d1fae5; color: #047857; }
+.priority-tag.high { background: var(--tone-bad-soft); color: var(--tone-bad-deep); }
+.priority-tag.medium { background: var(--tone-live-soft); color: var(--tone-live-deep); }
+.priority-tag.low { background: var(--tone-ok-soft); color: var(--tone-ok-deep); }
 
 /* Project — neutral surface, faint outline so it reads as "context link",
    not as a status. */
@@ -77,9 +77,9 @@
    target" concept surfaces there as the 执行环境 selector) so the two
    read as one visual family. Hover shows the full server name via title. */
 .agent-server-badge {
-  background: #F5F3FF;
-  color: #7C3AED;
-  border-color: #DDD6FE;
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
+  border-color: var(--aux-violet);
   font-weight: 500;
   max-width: 240px;
   overflow: hidden;
@@ -92,9 +92,9 @@
    than "warning" — the user explicitly invoked the compression, this
    isn't an alert. Hover shows the timestamp via the title attr. */
 .compressed-badge {
-  background: #FEF3C7;
-  color: #B45309;
-  border-color: #FDE68A;
+  background: var(--tone-live-soft);
+  color: var(--tone-live-deep);
+  border-color: var(--log-warn);
   font-weight: 500;
 }
 
@@ -111,9 +111,9 @@
   transition: background-color 80ms ease, color 80ms ease;
 }
 .source-link:hover {
-  background: var(--color-hover, #F1F5F9);
-  color: var(--color-primary, #4F46E5);
-  border-color: var(--color-primary, #4F46E5);
+  background: var(--color-hover, var(--hover));
+  color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 /* SessionContextStrip — always-on row of three mini usage bars (分析师/方案/
@@ -170,14 +170,14 @@
 .session-context-pct-critical { color: var(--color-error); }
 .session-context-used {
   font-size: 11px;
-  color: var(--color-text-tertiary, #94a3b8);
+  color: var(--color-text-tertiary, var(--text-3));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .session-context-compressed .session-context-badge {
   font-size: 12px;
-  color: #B45309;
-  background: #FEF3C7;
+  color: var(--tone-live-deep);
+  background: var(--tone-live-soft);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -336,15 +336,15 @@
   gap: 14px;
   align-items: flex-start;
   padding: 16px 18px;
-  background: #f0fdf4;
-  border: 1px solid #86efac;
+  background: var(--tone-ok-soft);
+  border: 1px solid var(--log-ok);
   border-radius: 8px;
   margin-top: 12px;
 }
 .confirm-panel-icon { font-size: 22px; line-height: 1; padding-top: 2px; }
 .confirm-panel-body { flex: 1; }
 .confirm-panel-body strong { font-size: 15px; display: block; margin-bottom: 4px; }
-.confirm-panel-body p { font-size: 13px; color: #4b7c5f; margin-bottom: 12px; line-height: 1.6; }
+.confirm-panel-body p { font-size: 13px; color: var(--tone-ok-deep); margin-bottom: 12px; line-height: 1.6; }
 .confirm-panel-actions { display: flex; gap: 8px; }
 
 .detail-error { color: var(--color-error); }
@@ -502,7 +502,7 @@
      surface" without competing with the primary CTA. Uses the same
      rgba primary tint as the .preflight-eyebrow::before dot so the
      project feels visually coherent. */
-  box-shadow: inset 0 1px 0 rgba(79, 70, 229, 0.55),
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--brand) 55%, transparent),
               0 1px 0 rgba(15, 23, 42, 0.02);
 }
 .draft-action-header {
@@ -530,7 +530,7 @@
      opacity keeps it from competing with the actual stage label. */
   content: '▸';
   font-size: 10px;
-  color: rgba(79, 70, 229, 0.55);
+  color: color-mix(in srgb, var(--brand) 55%, transparent);
   margin-left: 2px;
   letter-spacing: 0;
 }
@@ -732,10 +732,10 @@
    as the "this is the source we're forking from" affordance: the
    picker visually *attaches* to the rest of the card on focus. */
 .branch-selector .preflight-field-card:focus-within {
-  border-color: rgba(6, 182, 212, 0.55);
+  border-color: color-mix(in srgb, var(--aux-teal) 55%, transparent);
   box-shadow:
-    0 0 0 1px rgba(6, 182, 212, 0.22),
-    0 1px 0 rgba(6, 182, 212, 0.08);
+    0 0 0 1px color-mix(in srgb, var(--aux-teal) 22%, transparent),
+    0 1px 0 color-mix(in srgb, var(--aux-teal) 8%, transparent);
 }
 /* Hint rail — shows the project's default branch as a quiet anchor
    ("默认 main"), positioned to the right of the card. Wraps to a
@@ -765,7 +765,7 @@
    empty-state feedback is consistent. */
 .branch-selector-warn {
   font-size: 11px;
-  color: #b45309;
+  color: var(--tone-live-deep);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -903,7 +903,7 @@
 }
 .draft-action-actions-cluster-caption-glyph {
   font-size: 11px;
-  color: rgba(79, 70, 229, 0.7);
+  color: color-mix(in srgb, var(--brand) 70%, transparent);
   letter-spacing: 0;
 }
 .draft-action-actions-cluster-body {
@@ -1086,7 +1086,7 @@
 
 /* Coding panel */
 .coding-panel {
-  --panel-surface: #0f172a;
+  --panel-surface: var(--well);
   --panel-pad-x: 16px;
   background: var(--panel-surface);
   border-radius: 8px;
@@ -1267,7 +1267,7 @@
   border-left-color: var(--color-accent-warm, var(--color-primary));
 }
 .deep-refine-panel .chat-msg.error {
-  background: #fef2f2;
+  background: var(--tone-bad-soft);
   border-left-color: var(--color-error);
   color: var(--color-error);
 }
@@ -1362,7 +1362,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 .preflight-title {
   font-size: 19px;
@@ -1439,7 +1439,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--color-success);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-ok) 18%, transparent);
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -1511,15 +1511,15 @@
   background: var(--color-border);
   transition: background 0.18s ease;
 }
-.preflight-field-card--git::before  { background: #06b6d4; }
-.preflight-field-card--exec::before { background: #8b5cf6; }
+.preflight-field-card--git::before  { background: var(--aux-teal); }
+.preflight-field-card--exec::before { background: var(--aux-violet); }
 /* Hover/focus: nudge the border to the section tint so the user feels
    which band they're acting on. Matches the focus affordance ModelSelect
    already provides for the developer-stage picker. */
 .preflight-field-card--git:hover,
 .preflight-field-card--git:focus-within {
-  border-color: rgba(6, 182, 212, 0.45);
-  box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.18);
+  border-color: color-mix(in srgb, var(--aux-teal) 45%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--aux-teal) 18%, transparent);
 }
 .preflight-field-card--exec:hover,
 .preflight-field-card--exec:focus-within {
@@ -1548,12 +1548,12 @@
    developer cyan). Git chip pairs cyan with a soft tint so the chip
    text stays legible; Exec chip pairs violet. */
 .preflight-field-card--git  .preflight-field-chip {
-  background: #cffafe;
-  color: #0e7490;
+  background: var(--aux-teal-soft);
+  color: var(--aux-teal);
 }
 .preflight-field-card--exec .preflight-field-chip {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
 }
 
 /* The editable value fills the remaining row. Inherits font/border from
@@ -1669,7 +1669,7 @@ select.preflight-field-input {
   font-weight: 600;
   padding: 11px 18px;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--text-1);
   border: 1px solid var(--color-primary);
   border-radius: 8px;
   cursor: pointer;
@@ -1752,8 +1752,8 @@ select.preflight-field-input {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
-  color: white;
+  background: var(--brand);
+  color: var(--brand-on);
   padding: 10px 16px;
   border-radius: 8px;
   font-size: 13px;
@@ -1776,7 +1776,7 @@ select.preflight-field-input {
 /* Chat analyze indicator inside DeepRefineChat */
 .chat-analyze-indicator {
   font-size: 12px;
-  color: #7C3AED;
+  color: var(--aux-violet);
   margin-top: 3px;
   display: flex;
   align-items: center;
@@ -1810,8 +1810,8 @@ select.preflight-field-input {
   gap: 4px;
   margin: 16px 0 20px;
   padding: 12px 16px;
-  background: var(--color-bg-elevated, #f8fafc);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background: var(--color-bg-elevated, var(--canvas));
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 10px;
 }
 .stage-step {
@@ -1819,19 +1819,19 @@ select.preflight-field-input {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: var(--color-text-muted, #94a3b8);
+  color: var(--color-text-muted, var(--text-3));
   white-space: nowrap;
 }
 .stage-step.active {
-  color: var(--color-primary, #4f46e5);
+  color: var(--color-primary);
   font-weight: 600;
   /* The active stage is the user's current focus — give it a subtle pill
      background so it pops without screaming. */
-  background: rgba(79, 70, 229, 0.06);
+  background: color-mix(in srgb, var(--brand) 6%, transparent);
   padding: 4px 10px;
   border-radius: 8px;
 }
-.stage-step.done { color: var(--color-success, #10b981); }
+.stage-step.done { color: var(--color-success); }
 .stage-num {
   display: inline-flex;
   align-items: center;
@@ -1839,18 +1839,18 @@ select.preflight-field-input {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: var(--color-active, #eef2ff);
-  color: var(--color-primary, #4f46e5);
+  background: var(--color-active, var(--brand-soft));
+  color: var(--color-primary);
   flex-shrink: 0;
 }
 .stage-step.done .stage-num {
-  background: var(--color-success-soft, #d1fae5);
-  color: var(--color-success-deep, #047857);
+  background: var(--color-success-soft, var(--tone-ok-soft));
+  color: var(--color-success-deep, var(--tone-ok-deep));
 }
 /* Stage-sep is now an SVG arrow (IconArrowRight) instead of a literal →,
    so the styling only handles color + alignment instead of glyph metrics. */
 .stage-sep {
-  color: var(--color-text-muted, #cbd5e1);
+  color: var(--color-text-muted, var(--text-2));
   margin: 0 4px;
   display: inline-flex;
   align-items: center;
@@ -1861,8 +1861,8 @@ select.preflight-field-input {
 .stage-model-tag {
   margin-left: 8px;
   padding: 2px 8px;
-  background: rgba(79, 70, 229, 0.08);
-  color: var(--color-primary, #4f46e5);
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  color: var(--color-primary);
   border-radius: 10px;
   font-size: 11px;
   font-weight: 500;
@@ -1889,7 +1889,7 @@ select.preflight-field-input {
   margin-left: 6px;
   padding: 2px 8px;
   background: rgba(100, 116, 139, 0.10);
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   border-radius: 10px;
   font-size: 11px;
   font-weight: 500;
@@ -1904,8 +1904,8 @@ select.preflight-field-input {
 .merge-section {
   margin-top: 16px;
   padding: 12px 16px;
-  background: var(--color-bg-elevated, #f8fafc);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background: var(--color-bg-elevated, var(--canvas));
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 10px;
 }
 .merge-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1921,7 +1921,7 @@ select.preflight-field-input {
   gap: 8px;
   margin-top: 8px;
   font-size: 13px;
-  color: var(--color-text-secondary, #64748b);
+  color: var(--color-text-secondary, var(--text-2));
   flex-wrap: wrap;
 }
 /* The worktree-path `<code>` can be a long absolute path (e.g.
@@ -1998,14 +1998,14 @@ allowed so the row collapses cleanly on every viewport. */
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   margin: 8px 0 4px;
 }
 .merge-modal .merge-files {
   margin: 4px 0 12px;
   font-size: 12px;
-  background: var(--color-bg, #fff);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background: var(--color-bg, var(--surface));
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 6px;
   padding: 6px 10px;
 }
@@ -2019,9 +2019,9 @@ allowed so the row collapses cleanly on every viewport. */
   cursor: pointer;
 }
 .merge-warn {
-  color: #dc2626;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  color: var(--tone-bad);
+  background: var(--tone-bad-soft);
+  border: 1px solid var(--tone-bad);
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 12px;
@@ -2031,13 +2031,13 @@ allowed so the row collapses cleanly on every viewport. */
 .conflict-panel {
   margin-top: 12px;
   padding: 10px 12px;
-  background: #fff7ed;
-  border: 1px solid #fdba74;
+  background: var(--tone-live-soft);
+  border: 1px solid var(--log-warn);
   border-radius: 8px;
 }
-.conflict-title { font-weight: 600; color: #b45309; margin-bottom: 6px; }
+.conflict-title { font-weight: 600; color: var(--tone-live-deep); margin-bottom: 6px; }
 .conflict-file-list { margin: 0 0 8px 0; padding-left: 18px; max-height: 140px; overflow: auto; }
-.conflict-file { font-size: 12px; color: var(--color-text, #334155); }
+.conflict-file { font-size: 12px; color: var(--color-text, var(--text-1)); }
 .conflict-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .merge-panel {
@@ -2050,8 +2050,8 @@ allowed so the row collapses cleanly on every viewport. */
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  background: var(--color-success, #10b981);
-  color: #fff;
+  background: var(--color-success);
+  color: var(--tone-ok-on);
   border: none;
 }
 .pr-link-btn:hover { filter: brightness(0.95); }
@@ -2077,7 +2077,7 @@ allowed so the row collapses cleanly on every viewport. */
 .adjust-history-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-left: 4px solid #F59E0B;
+  border-left: 4px solid var(--tone-live);
   border-radius: 6px;
   padding: 10px 12px;
   box-shadow: 0 1px 2px rgba(0,0,0,0.04);
@@ -2103,8 +2103,8 @@ allowed so the row collapses cleanly on every viewport. */
   flex-wrap: wrap;
 }
 .adjust-history-index {
-  background: #F59E0B;
-  color: #FFFFFF;
+  background: var(--tone-live);
+  color: var(--tone-live-on);
   border-radius: 10px;
   padding: 1px 8px;
   font-weight: 700;
@@ -2128,14 +2128,14 @@ allowed so the row collapses cleanly on every viewport. */
   flex: none;
 }
 .adjust-history-summary {
-  background: #FFFBEB;
-  border: 1px dashed #F59E0B;
+  background: var(--tone-live-soft);
+  border: 1px dashed var(--tone-live);
   border-radius: 4px;
   padding: 6px 8px;
   margin-bottom: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: #1E293B;
+  color: var(--text-1);
   white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -2178,7 +2178,7 @@ allowed so the row collapses cleanly on every viewport. */
 }
 .adjust-composer:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
 }
 .adjust-composer-header {
   display: flex;
@@ -2236,9 +2236,9 @@ allowed so the row collapses cleanly on every viewport. */
 /* Optional "读取项目知识库" step panel (architect / developer cards). Rendered
    only when the user opted in and the backend emitted a "knowledge" event. */
 .knowledge-read-panel {
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #e2e8f0);
-  border-left: 3px solid var(--color-primary, #4F46E5);
+  background: var(--color-surface, var(--surface));
+  border: 1px solid var(--color-border, var(--line));
+  border-left: 3px solid var(--color-primary);
   border-radius: 8px;
   padding: 10px 14px;
   margin-bottom: 16px;
@@ -2256,20 +2256,20 @@ allowed so the row collapses cleanly on every viewport. */
   text-decoration: none;
   padding: 2px 8px;
   font-size: 12px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 6px;
-  color: var(--color-primary, #4F46E5);
-  background: var(--color-bg, #fff);
+  color: var(--color-primary);
+  background: var(--color-bg, var(--surface));
 }
 .knowledge-read-count {
   margin: 6px 0 4px;
   font-size: 12px;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted, var(--text-2));
 }
 .knowledge-read-empty {
   margin: 6px 0 0;
   font-size: 12px;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted, var(--text-2));
 }
 .knowledge-read-tags {
   display: flex;
@@ -2281,9 +2281,9 @@ allowed so the row collapses cleanly on every viewport. */
   font-size: 12px;
   padding: 2px 10px;
   border-radius: 12px;
-  background: #EEF2FF;
-  color: #4F46E5;
-  border: 1px solid #E0E7FF;
+  background: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid var(--brand-soft);
 }
 
 /* ── Mobile ────────────────────────────────────────────────────── */
@@ -2318,7 +2318,7 @@ allowed so the row collapses cleanly on every viewport. */
     background: var(--color-parchment, var(--color-surface));
     border-color: var(--color-primary);
   }
-  .stage-step.done { border-color: rgba(16, 185, 129, 0.4); }
+  .stage-step.done { border-color: color-mix(in srgb, var(--tone-ok) 40%, transparent); }
   .stage-sep { display: none; }
   .stage-model-tag { width: 100%; margin-left: 0; margin-top: 4px; }
 
@@ -2579,8 +2579,8 @@ allowed so the row collapses cleanly on every viewport. */
   margin: 0 !important;
   border-radius: 0 !important;
   padding: 32px 28px !important;
-  background: #ffffff !important;
-  color: #1e293b;
+  background: var(--surface) !important;
+  color: var(--text-1);
   overflow: hidden !important;
   box-shadow: none !important;
   display: flex !important;
@@ -2618,16 +2618,16 @@ allowed so the row collapses cleanly on every viewport. */
 /* Light-theme chat panels (deep-refine / doc-refine chat-panel) need a
    light surface when fullscreen, otherwise the message bubble bg clashes. */
 .chat-panel.is-fullscreen {
-  background: #ffffff !important;
-  color: #1e293b;
+  background: var(--surface) !important;
+  color: var(--text-1);
 }
 
 /* Completed design body is a light Markdown surface; fullscreen it on a light
    background so the dark Markdown text stays legible (the default .is-fullscreen
    dark bg would clash). */
 .design-content.is-fullscreen {
-  background: #ffffff !important;
-  color: #1e293b;
+  background: var(--surface) !important;
+  color: var(--text-1);
 }
 
 @media (max-width: 768px) {
@@ -2661,7 +2661,7 @@ allowed so the row collapses cleanly on every viewport. */
   /* ── Hero card ──────────────────────────────────────────────────────── */
   .usage-receipt-hero {
     position: relative;
-    background: linear-gradient(180deg, var(--color-parchment, #FDFCF8) 0%, #FFFFFF 100%);
+    background: var(--surface);
     border: 1px solid var(--color-border);
     border-radius: 14px;
     padding: 18px 18px 16px;
@@ -2712,7 +2712,7 @@ allowed so the row collapses cleanly on every viewport. */
     opacity: 0.5;
   }
   .usage-receipt-cache {
-    color: var(--color-success, #10B981);
+    color: var(--color-success);
     font-weight: 600;
   }
   .usage-receipt-bar {
@@ -2731,7 +2731,7 @@ allowed so the row collapses cleanly on every viewport. */
   .usage-receipt-bar-seg:not(:last-child) {
     /* hairline divider between segments — keeps the segments readable when
        colors are close (e.g. violet refine_doc next to architect_design) */
-    border-right: 1px solid var(--color-surface, #FFFFFF);
+    border-right: 1px solid var(--color-surface, var(--line-strong));
   }
   .usage-receipt-legend {
     margin-top: 12px;
@@ -2774,7 +2774,7 @@ allowed so the row collapses cleanly on every viewport. */
   }
   .usage-receipt-card {
     position: relative;
-    background: var(--color-surface, #FFFFFF);
+    background: var(--color-surface, var(--surface));
     border: 1px solid var(--color-border);
     border-left: 4px solid var(--accent, var(--color-primary));
     border-radius: 10px;
@@ -2995,7 +2995,7 @@ allowed so the row collapses cleanly on every viewport. */
   transition: border-color 0.15s ease;
 }
 
-.subtask-card:hover { border-color: #CBD5E1; }
+.subtask-card:hover { border-color: var(--line); }
 
 /* Status stripe: 3px wide, full card height. Color drives the visual
    identity more than the chip — the stripe is always rendered even when
@@ -3021,7 +3021,7 @@ allowed so the row collapses cleanly on every viewport. */
 
 @keyframes subtask-running-pulse {
   0%, 100% { background: var(--color-surface); }
-  50%      { background: #FAFBFF; }
+  50%      { background: var(--canvas); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3052,10 +3052,10 @@ allowed so the row collapses cleanly on every viewport. */
   white-space: nowrap;
 }
 
-.subtask-chip-pending { background: #F1F5F9; color: var(--color-text-secondary); }
+.subtask-chip-pending { background: var(--hover); color: var(--color-text-secondary); }
 .subtask-chip-running { background: var(--color-active); color: var(--color-primary); }
-.subtask-chip-done    { background: #ECFDF5; color: var(--color-success); }
-.subtask-chip-error   { background: #FEF2F2; color: var(--color-error); }
+.subtask-chip-done    { background: var(--tone-ok-soft); color: var(--color-success); }
+.subtask-chip-error   { background: var(--tone-bad-soft); color: var(--color-error); }
 
 .subtask-card-title {
   flex: 1 1 auto;
@@ -3127,13 +3127,13 @@ allowed so the row collapses cleanly on every viewport. */
 .subtask-artifact code {
   font-family: var(--font-mono);
   font-size: 12px;
-  background: #F1F5F9;
+  background: var(--hover);
   padding: 1px 5px;
   border-radius: 3px;
 }
 .subtask-artifact pre {
-  background: #0F172A;
-  color: #E2E8F0;
+  background: var(--well);
+  color: var(--text-2);
   padding: 12px 14px;
   border-radius: 6px;
   overflow-x: auto;
@@ -3148,7 +3148,7 @@ allowed so the row collapses cleanly on every viewport. */
   border-left: 3px solid var(--color-border);
   padding: 4px 12px;
   color: var(--color-text-secondary);
-  background: #F8FAFC;
+  background: var(--canvas);
 }
 
 .subtask-empty {
@@ -3164,8 +3164,8 @@ allowed so the row collapses cleanly on every viewport. */
    any new event type added there MUST be mirrored here. */
 .subtask-log {
   padding: 12px 14px;
-  background: #0F172A;
-  color: #E2E8F0;
+  background: var(--well);
+  color: var(--text-2);
   border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -3174,20 +3174,20 @@ allowed so the row collapses cleanly on every viewport. */
   overflow-y: auto;
 }
 
-.subtask-log-phase { color: #7DD3FC; margin-bottom: 6px; }
+.subtask-log-phase { color: var(--log-phase); margin-bottom: 6px; }
 .subtask-log-phase .subtask-log-phase { margin-bottom: 2px; }
-.subtask-log-tool_call { color: #A78BFA; font-weight: 600; }
-.subtask-log-tool_result { color: #94A3B8; }
-.subtask-log-message { color: #E2E8F0; margin: 6px 0; white-space: pre-wrap; }
-.subtask-log-result  { color: #FDE68A; font-style: italic; margin: 6px 0; }
-.subtask-log-error   { color: #FCA5A5; font-weight: 600; border-left: 3px solid #EF4444; padding-left: 6px; margin: 6px 0; }
-.subtask-log-done    { color: #6EE7B7; font-weight: 600; margin: 6px 0; }
-.subtask-log-warning    { color: #FBBF24; font-weight: 600; margin: 6px 0; }
-.subtask-log-user_input { color: #94A3B8; margin: 6px 0; }
-.subtask-log-knowledge  { color: #5EEAD4; margin: 6px 0; }
+.subtask-log-tool_call { color: var(--aux-violet); font-weight: 600; }
+.subtask-log-tool_result { color: var(--text-3); }
+.subtask-log-message { color: var(--text-2); margin: 6px 0; white-space: pre-wrap; }
+.subtask-log-result  { color: var(--log-warn); font-style: italic; margin: 6px 0; }
+.subtask-log-error   { color: var(--log-error); font-weight: 600; border-left: 3px solid var(--tone-bad); padding-left: 6px; margin: 6px 0; }
+.subtask-log-done    { color: var(--log-ok); font-weight: 600; margin: 6px 0; }
+.subtask-log-warning    { color: var(--tone-live); font-weight: 600; margin: 6px 0; }
+.subtask-log-user_input { color: var(--text-3); margin: 6px 0; }
+.subtask-log-knowledge  { color: var(--log-knowledge); margin: 6px 0; }
 .subtask-log-empty   {
   padding: 14px;
-  color: #94A3B8;
+  color: var(--text-3);
   text-align: center;
   font-style: italic;
 }
@@ -3240,7 +3240,7 @@ allowed so the row collapses cleanly on every viewport. */
   right: 0;
   bottom: 0;
   height: 80px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--color-surface, #ffffff));
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--color-surface));
   pointer-events: none;
 }
 /* Avoid the fade mask clipping the last child's text. Only applies when the
@@ -3260,7 +3260,7 @@ allowed so the row collapses cleanly on every viewport. */
   cursor: pointer;
 }
 .design-toggle-btn:hover {
-  background: var(--color-hover, rgba(79, 70, 229, 0.06));
+  background: var(--color-hover, color-mix(in srgb, var(--brand) 6%, transparent));
   border-color: var(--color-primary);
 }
 
@@ -3281,9 +3281,9 @@ allowed so the row collapses cleanly on every viewport. */
     /* Faint paper grain — three soft dots, scaled-down inline SVG so no
        extra HTTP request. Below the parchment fill so it reads as paper,
        not noise. */
-    radial-gradient(circle at 12px 50%, rgba(79, 70, 229, 0.16) 1px, transparent 2px) 0 0 / 24px 24px repeat-y,
-    var(--color-parchment, #FDFCF8);
-  border: 1px solid #E8E2D2;
+    radial-gradient(circle at 12px 50%, color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 2px) 0 0 / 24px 24px repeat-y,
+    var(--color-parchment);
+  border: 1px solid var(--line);
   border-radius: 4px; /* sharper than other cards (8px) — paper, not card */
   font-size: 14px;
   color: var(--color-text);
@@ -3304,7 +3304,7 @@ allowed so the row collapses cleanly on every viewport. */
   font-size: 10px;
   letter-spacing: 0.18em;
   font-weight: 700;
-  color: rgba(79, 70, 229, 0.55);
+  color: color-mix(in srgb, var(--brand) 55%, transparent);
 }
 .spec-card-tag {
   display: inline-flex;
@@ -3312,7 +3312,7 @@ allowed so the row collapses cleanly on every viewport. */
   gap: 8px;
   margin-bottom: 10px;
   padding: 2px 0;
-  border-bottom: 1px dashed #D6CFB8;
+  border-bottom: 1px dashed var(--line);
 }
 .spec-card-tag-label {
   font-family: var(--font-mono);
@@ -3321,14 +3321,14 @@ allowed so the row collapses cleanly on every viewport. */
   letter-spacing: 0.22em;
   color: var(--color-primary);
   padding: 1px 6px;
-  background: rgba(79, 70, 229, 0.08);
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
   border-radius: 2px;
   white-space: nowrap;
 }
 .spec-card-tag-date {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #8B7E5E;
+  color: var(--text-2);
   white-space: nowrap;
 }
 .spec-card-body {
@@ -3342,7 +3342,7 @@ allowed so the row collapses cleanly on every viewport. */
   margin-top: 0;
 }
 .spec-card-body .md-prose p {
-  color: #2A2F3A;
+  color: var(--text-1);
 }
 
 /* ──────────────────────────────────────────────────────────────────────
@@ -3377,7 +3377,7 @@ allowed so the row collapses cleanly on every viewport. */
   background: var(--color-primary);
   border-radius: 1px;
   transform: rotate(45deg);
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.18);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 .ledger-loading {
   font-family: var(--font-mono);
@@ -3408,7 +3408,7 @@ allowed so the row collapses cleanly on every viewport. */
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   padding: 9px 10px;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
 .usage-section .pr-table.table-cards tbody td[data-label="步骤"] {
@@ -3422,7 +3422,7 @@ allowed so the row collapses cleanly on every viewport. */
   transition: background-color 0.15s ease;
 }
 .usage-section .pr-table.table-cards tbody tr:hover {
-  background: rgba(79, 70, 229, 0.03);
+  background: color-mix(in srgb, var(--brand) 3%, transparent);
 }
 .usage-section .pr-table.table-cards tbody tr.table-cards-total {
   border-top: 1px solid var(--color-text);
@@ -3455,11 +3455,11 @@ allowed so the row collapses cleanly on every viewport. */
       to bottom,
       transparent 0,
       transparent 23px,
-      rgba(79, 70, 229, 0.06) 23px,
-      rgba(79, 70, 229, 0.06) 24px
+      color-mix(in srgb, var(--brand) 6%, transparent) 23px,
+      color-mix(in srgb, var(--brand) 6%, transparent) 24px
     ),
-    var(--color-parchment, #FDFCF8);
-  border: 1px dashed #D6CFB8;
+    var(--color-parchment);
+  border: 1px dashed var(--line);
   border-radius: 4px;
   color: var(--color-text-secondary);
   font-size: 13px;
@@ -3521,7 +3521,7 @@ allowed so the row collapses cleanly on every viewport. */
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-border-strong, #94a3b8);
+  background: var(--color-border-strong, var(--line-strong));
   opacity: 0.55;
   flex-shrink: 0;
 }
@@ -3597,8 +3597,8 @@ allowed so the row collapses cleanly on every viewport. */
   gap: 4px;
   padding: 3px 4px 3px 10px;
   border-radius: 999px;
-  background: #F5F3FF;
-  color: #5B21B6;
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
@@ -3618,7 +3618,7 @@ allowed so the row collapses cleanly on every viewport. */
   border-radius: 50%;
   border: none;
   background: transparent;
-  color: #5B21B6;
+  color: var(--aux-violet);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -3629,7 +3629,7 @@ allowed so the row collapses cleanly on every viewport. */
 
 .req-tag-chip-remove:hover {
   background: rgba(91, 33, 182, 0.15);
-  color: #4C1D95;
+  color: var(--aux-violet);
 }
 
 .req-tag-input {
@@ -3661,19 +3661,19 @@ allowed so the row collapses cleanly on every viewport. */
    surfaces the user-supplied rationale so the header tooltip isn't the
    only place to read it back. */
 .closed-badge {
-  background: #FEF3C7 !important;
-  color: #92400E !important;
-  border: 1px solid #FCD34D;
+  background: var(--tone-live-soft) !important;
+  color: var(--tone-live-deep) !important;
+  border: 1px solid var(--log-warn);
 }
 
 .closed-reason-line {
   margin-top: 8px;
   padding: 6px 10px;
-  background: #FFFBEB;
-  border-left: 3px solid #F59E0B;
+  background: var(--tone-live-soft);
+  border-left: 3px solid var(--tone-live);
   border-radius: 0 4px 4px 0;
   font-size: 12px;
-  color: #92400E;
+  color: var(--tone-live-deep);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -3698,7 +3698,7 @@ allowed so the row collapses cleanly on every viewport. */
   align-items: center;
   padding: 8px 0 10px;
   margin-bottom: -4px;
-  border-bottom: 1px dashed var(--border-color, #e5e7eb);
+  border-bottom: 1px dashed var(--border-color, var(--line));
 }
 
 /* KnowledgeViewPage — title 旁的小工具栏 (KVP L4.2) */
@@ -3740,7 +3740,7 @@ allowed so the row collapses cleanly on every viewport. */
   top: calc(100% + 4px);
   right: 0;
   z-index: 10;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
   border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -3761,7 +3761,7 @@ allowed so the row collapses cleanly on every viewport. */
   text-align: left;
 }
 .btn-split-item:hover {
-  background: var(--color-hover, rgba(79, 70, 229, 0.08));
+  background: var(--color-hover, color-mix(in srgb, var(--brand) 8%, transparent));
 }
 
 
@@ -3801,29 +3801,29 @@ allowed so the row collapses cleanly on every viewport. */
   gap: 4px;
   max-width: 220px;
   padding: 2px 8px;
-  border: 1px solid var(--color-primary, #4F46E5);
+  border: 1px solid var(--color-primary);
   border-radius: 999px;
-  color: var(--color-primary, #4F46E5);
+  color: var(--color-primary);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .req-ref-header-chip:hover {
-  background: var(--color-hover, rgba(79, 70, 229, 0.08));
+  background: var(--color-hover, color-mix(in srgb, var(--brand) 8%, transparent));
 }
 /* Inherited chips are dashed — they came from the master requirement, not
    from a user action on this requirement. */
 .req-ref-header-chip.is-inherited {
   border-style: dashed;
-  border-color: var(--color-border, #E2E8F0);
+  border-color: var(--color-border, var(--line));
   color: var(--color-text-secondary);
 }
 .req-ref-header-origin {
   flex: 0 0 auto;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--color-hover, rgba(79, 70, 229, 0.08));
+  background: var(--color-hover, color-mix(in srgb, var(--brand) 8%, transparent));
   font-size: 10px;
 }
 
@@ -3836,10 +3836,10 @@ allowed so the row collapses cleanly on every viewport. */
   display: inline-flex;
   align-items: center;
   padding: 6px 10px;
-  border: 1px solid var(--color-warning, #f59e0b);
+  border: 1px solid var(--color-warning);
   border-radius: 8px;
-  background: var(--color-warning-soft, #fef3c7);
-  color: var(--color-warning-deep, #b45309);
+  background: var(--color-warning-soft, var(--tone-live-soft));
+  color: var(--color-warning-deep, var(--tone-live-deep));
   font-size: 12px;
   line-height: 1.4;
 }
@@ -3857,8 +3857,8 @@ allowed so the row collapses cleanly on every viewport. */
   border-radius: 999px;
   font-size: 11px;
   line-height: 1.6;
-  color: var(--color-primary, #4f46e5);
-  background: var(--color-active, #eef2ff);
+  color: var(--color-primary);
+  background: var(--color-active, var(--brand-soft));
   animation: req-split-badge-pulse 1.4s ease-in-out infinite;
 }
 @keyframes req-split-badge-pulse {
@@ -3882,10 +3882,10 @@ allowed so the row collapses cleanly on every viewport. */
   flex-wrap: wrap;
   margin: 10px 0;
   padding: 8px 10px;
-  border: 1px solid var(--color-warning, #f59e0b);
+  border: 1px solid var(--color-warning);
   border-radius: 8px;
-  background: var(--color-warning-soft, #fef3c7);
-  color: var(--color-warning-deep, #b45309);
+  background: var(--color-warning-soft, var(--tone-live-soft));
+  color: var(--color-warning-deep, var(--tone-live-deep));
   font-size: 12px;
   line-height: 1.5;
 }

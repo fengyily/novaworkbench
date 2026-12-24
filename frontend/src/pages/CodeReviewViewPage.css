@@ -24,7 +24,7 @@
 }
 
 .crv-topbar-sep {
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   margin: 0 2px;
 }
 

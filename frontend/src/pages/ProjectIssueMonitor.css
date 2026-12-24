@@ -27,12 +27,12 @@
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
-.im-mode-card:hover:not(:disabled) { border-color: #CBD5E1; }
+.im-mode-card:hover:not(:disabled) { border-color: var(--line); }
 
 .im-mode-card.selected {
   border-color: var(--color-primary);
   background: var(--color-active);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 10%, transparent);
 }
 
 .im-mode-card:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -90,7 +90,7 @@
 
 .im-segment-tab.selected {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--text-1);
   font-weight: 600;
 }
 
@@ -122,7 +122,7 @@
 .im-weekday.selected {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  color: #fff;
+  color: var(--text-1);
   font-weight: 600;
 }
 
@@ -149,8 +149,8 @@
   font-weight: 600;
 }
 
-.im-stage--design .im-stage-chip { background: #EDE9FE; color: #6D28D9; }
-.im-stage--coding .im-stage-chip { background: #CFFAFE; color: #0E7490; }
+.im-stage--design .im-stage-chip { background: var(--aux-violet-soft); color: var(--aux-violet); }
+.im-stage--coding .im-stage-chip { background: var(--aux-teal-soft); color: var(--aux-teal); }
 
 .im-stage-hint { font-size: 12px; color: var(--color-text-muted); }
 

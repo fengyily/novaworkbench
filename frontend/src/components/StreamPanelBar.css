@@ -13,7 +13,7 @@
   justify-content: flex-end;
   gap: 8px;
   font-family: var(--font-sans);
-  background: var(--panel-surface, #0f172a);
+  background: var(--panel-surface, var(--well));
   border-bottom: 1px solid rgba(148, 163, 184, 0.18);
 }
 /* The bar spans the panel's full width; the negative margins / inner padding
@@ -33,7 +33,7 @@
   border: 1px solid rgba(148, 163, 184, 0.35);
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.92);
-  color: #94a3b8;
+  color: var(--text-3);
   font-size: 12px;
   font-weight: 500;
   font-family: inherit;
@@ -44,11 +44,11 @@
 
 .stream-autoscroll-toggle:hover {
   border-color: rgba(125, 211, 252, 0.6);
-  color: #e2e8f0;
+  color: var(--text-2);
 }
 
 .stream-autoscroll-toggle.is-on {
-  color: #7dd3fc;
+  color: var(--log-phase);
   border-color: rgba(125, 211, 252, 0.55);
 }
 

@@ -39,8 +39,8 @@
 .pdf-upload-error {
   margin-bottom: 12px;
   padding: 8px 12px;
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--tone-bad-soft);
+  color: var(--tone-bad-deep);
   border-radius: 6px;
   font-size: 13px;
   line-height: 1.5;

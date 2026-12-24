@@ -87,12 +87,12 @@
 .compose-detect {
   flex: 1;
   font-size: 13px;
-  color: var(--color-success, #10b981);
+  color: var(--color-success);
   font-family: var(--font-mono, monospace);
 }
 
 .compose-detect.compose-missing {
-  color: var(--color-warning, #f59e0b);
+  color: var(--color-warning);
 }
 
 .run-status-badge {
@@ -104,23 +104,23 @@
 }
 
 .run-status-stopped {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--hover);
+  color: var(--text-2);
 }
 
 .run-status-running {
-  background: #d1fae5;
-  color: #059669;
+  background: var(--tone-ok-soft);
+  color: var(--tone-ok);
 }
 
 .run-status-done {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--hover);
+  color: var(--text-2);
 }
 
 .run-status-error {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--tone-bad-soft);
+  color: var(--tone-bad);
 }
 
 /* When the composer is open, the trigger button wears a soft inset
@@ -132,9 +132,9 @@
 }
 
 .btn-danger {
-  background: #ef4444;
-  color: white;
-  border: 1px solid #ef4444;
+  background: var(--tone-bad);
+  color: var(--tone-bad-on);
+  border: 1px solid var(--tone-bad);
   padding: 6px 14px;
   border-radius: 6px;
   cursor: pointer;
@@ -158,8 +158,8 @@
 .platform-form-save { height: 38px; flex: 0 0 auto; }
 
 .btn-danger:hover:not(:disabled) {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: var(--tone-bad);
+  border-color: var(--tone-bad);
 }
 
 .btn-danger:disabled {
@@ -206,14 +206,14 @@
   font-size: 13px;
   /* 本表的静止底色是页面底色而非 --color-surface（表格裸放在 .pr-list 里），
      告诉共享的分组 token 用哪个色做 color-mix 的基底。 */
-  --req-group-base: var(--color-bg, #F8FAFC);
+  --req-group-base: var(--color-bg);
 }
 
 .pr-table th {
   text-align: left;
   padding: 8px 12px;
   font-weight: 600;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
 }
@@ -229,7 +229,7 @@
 }
 
 .pr-row-active {
-  background: var(--color-primary-light, #eef2ff) !important;
+  background: var(--color-primary-light, var(--brand-soft)) !important;
 }
 
 /* The status column's width now lives with the other column rules
@@ -378,7 +378,7 @@
   cursor: pointer;
 }
 .pr-qa-badge:hover {
-  background: var(--color-primary-light, #eef2ff);
+  background: var(--color-primary-light, var(--brand-soft));
 }
 
 /* Column shedding, in priority order (see the note above). The created
@@ -496,14 +496,14 @@
 }
 
 .pr-title-tag-closed {
-  background: #FEF3C7 !important;
-  color: #92400E !important;
-  border: 1px solid #FCD34D;
+  background: var(--tone-live-soft) !important;
+  color: var(--tone-live-deep) !important;
+  border: 1px solid var(--log-warn);
 }
 
 .pr-title-tag-more {
-  background: var(--color-hover, #F1F5F9) !important;
-  color: var(--color-text-secondary, #64748B) !important;
+  background: var(--color-hover, var(--hover)) !important;
+  color: var(--color-text-secondary, var(--text-2)) !important;
 }
 
 .btn-sm {
@@ -594,8 +594,8 @@
 .review-model-line {
   padding: 6px 16px;
   font-size: 12px;
-  color: var(--color-text-muted, #64748b);
-  background: rgba(79, 70, 229, 0.04);
+  color: var(--color-text-muted, var(--text-2));
+  background: color-mix(in srgb, var(--brand) 4%, transparent);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -657,7 +657,7 @@
 .recent-reqs-link {
   background: none;
   border: none;
-  color: var(--color-primary, #4f46e5);
+  color: var(--color-primary);
   font-size: 13px;
   cursor: pointer;
   padding: 0;
@@ -842,7 +842,7 @@
 }
 .project-req-chip:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 
 /* Active state — filled with the brand color so the current slice is
@@ -853,7 +853,7 @@
 .project-req-chip.is-active:hover {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: #fff;
+  color: var(--text-1);
 }
 
 /* Status-specific accents on the inactive state. Done gets an emerald hint,
@@ -863,12 +863,12 @@
    "what's selected" and "what status each chip filters" stay visually
    distinct. */
 .project-req-chip-done:not(.is-active):hover {
-  border-color: #10B981;
-  color: #047857;
+  border-color: var(--tone-ok);
+  color: var(--tone-ok-deep);
 }
 .project-req-chip-archived:not(.is-active):hover {
-  border-color: #F59E0B;
-  color: #B45309;
+  border-color: var(--tone-live);
+  color: var(--tone-live-deep);
 }
 
 /* Search input — reuses the global `.search-input` rounded-pill style.
@@ -1059,7 +1059,7 @@
 .kb-view-full {
   background: none;
   border: none;
-  color: var(--color-primary, #4f46e5);
+  color: var(--color-primary);
   font-size: 12px;
   cursor: pointer;
   padding: 0;
@@ -1077,7 +1077,7 @@
   justify-content: center;
 }
 .kb-modal {
-  background: var(--color-bg, #fff);
+  background: var(--color-bg, var(--surface));
   border-radius: 12px;
   width: min(820px, 92vw);
   max-height: 88vh;
@@ -1097,12 +1097,12 @@
   align-items: center;
   justify-content: space-between;
   padding: 20px 24px 16px;
-  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  border-bottom: 1px solid var(--color-border, var(--line));
 }
 .kb-modal-header h2 {
   margin: 0;
   font-size: 1.1rem;
-  color: var(--color-text, #1e293b);
+  color: var(--color-text, var(--text-1));
 }
 .kb-modal-close {
   display: inline-flex;
@@ -1114,12 +1114,12 @@
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  color: var(--color-text-secondary, #64748b);
+  color: var(--color-text-secondary, var(--text-2));
   padding: 0;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .kb-modal-close:hover {
-  color: var(--color-text, #1e293b);
+  color: var(--color-text, var(--text-1));
   background: var(--color-hover);
 }
 .kb-modal-body {
@@ -1144,8 +1144,8 @@
   border-radius: 4px;
   font-size: 12px;
   font-weight: 500;
-  background: #F5F3FF;
-  color: #7C3AED;
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
   white-space: nowrap;
   max-width: 160px;
   overflow: hidden;
@@ -1179,7 +1179,7 @@
   padding: 14px 16px;
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
 }
 .pr-batch-import-row {
   display: flex;
@@ -1249,8 +1249,8 @@
 .pr-batch-import-err {
   margin-top: 10px;
   padding: 8px 10px;
-  background: #FEF2F2;
-  color: #B91C1C;
+  background: var(--tone-bad-soft);
+  color: var(--tone-bad-deep);
   font-size: 12px;
   border-radius: var(--radius-sm);
   white-space: pre-wrap;
@@ -1283,12 +1283,12 @@
   cursor: default;
 }
 .req-badge-split {
-  background: var(--color-active, #eef2ff);
-  color: var(--color-primary, #4f46e5);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background: var(--color-active, var(--brand-soft));
+  color: var(--color-primary);
+  border: 1px solid var(--color-border, var(--line));
 }
 .req-badge-devdelegated {
-  background: #FEF3C7;
-  color: #92400E;
-  border: 1px solid #FCD34D;
+  background: var(--tone-live-soft);
+  color: var(--tone-live-deep);
+  border: 1px solid var(--log-warn);
 }

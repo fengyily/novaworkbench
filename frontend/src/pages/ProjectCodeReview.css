@@ -122,7 +122,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--color-primary);
-  box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent);
   animation: cr-pulse 1.6s ease-out infinite;
   flex-shrink: 0;
 }
@@ -320,7 +320,7 @@
   letter-spacing: 0.02em;
   padding: 1px 5px;
   border-radius: 3px;
-  color: #fff;
+  color: var(--text-1);
 }
 /* Solid fills use the `-deep` tokens, not the bright ones: white on
    --color-warning (#F59E0B) is 2.15:1, which is unreadable at 10px bold.
@@ -387,7 +387,7 @@
   font-weight: 700;
   padding: 1px 7px;
   border-radius: 4px;
-  color: #fff;
+  color: var(--text-1);
   flex-shrink: 0;
 }
 /* Same accessible fills as the ledger tags — see the note there. */
@@ -758,7 +758,7 @@
   justify-content: center;
   font-size: 11px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-1);
   background: var(--color-primary);
   align-self: center;
 }
@@ -1032,7 +1032,7 @@
 .cr-finding-issue-link {
   /* Success chip uses a positive colour so it reads as "done, click me" —
      muted would be read as a still-disabled button. */
-  color: var(--color-success, #10B981);
+  color: var(--color-success);
   text-decoration: none;
 }
 .cr-finding-issue-link:hover { text-decoration: underline; }

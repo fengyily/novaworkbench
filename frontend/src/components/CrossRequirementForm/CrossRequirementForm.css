@@ -16,9 +16,9 @@
 .xreq-form {
   margin: 0;
   padding: 16px 18px;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #E2E8F0);
-  border-left: 3px solid var(--color-primary, #4F46E5);
+  background: var(--color-surface, var(--surface));
+  border: 1px solid var(--color-border, var(--line));
+  border-left: 3px solid var(--color-primary);
   border-radius: 8px;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
@@ -39,7 +39,7 @@
 .xreq-form-id {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .xreq-form .form-group {
@@ -51,7 +51,7 @@
   margin-bottom: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-secondary, #475569);
+  color: var(--color-text-secondary, var(--text-2));
 }
 
 .xreq-form-desc-meta {
@@ -70,16 +70,16 @@
   flex-shrink: 0;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .xreq-form-error {
   margin-bottom: 10px;
   padding: 8px 10px;
   border-radius: 6px;
-  border-left: 3px solid var(--color-error, #EF4444);
-  background: var(--color-error-bg, #FEF2F2);
-  color: var(--color-error, #EF4444);
+  border-left: 3px solid var(--color-error);
+  background: var(--color-error-bg, var(--tone-bad-soft));
+  color: var(--color-error);
   font-size: 13px;
 }
 
@@ -101,12 +101,12 @@
 .xreq-form-attachments-head > span:first-child {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-secondary, #475569);
+  color: var(--color-text-secondary, var(--text-2));
 }
 
 .xreq-form-attachments-hint {
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* 底栏：描述可能很长，保存按钮要留在视线内。 */
@@ -118,15 +118,15 @@
   gap: 8px;
   margin: 8px -18px -16px;
   padding: 12px 18px;
-  background: var(--color-surface, #fff);
-  border-top: 1px solid var(--color-border, #E2E8F0);
+  background: var(--color-surface, var(--surface));
+  border-top: 1px solid var(--color-border, var(--line));
   border-radius: 0 0 8px 8px;
 }
 
 .xreq-form-actions .xreq-form-shortcut {
   margin-right: auto;
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* 参与项目勾选列表 —— 沿用跨项目需求页自己的 .xreq-picker / .xreq-option

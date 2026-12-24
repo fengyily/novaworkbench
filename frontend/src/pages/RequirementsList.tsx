@@ -536,7 +536,7 @@ export default function RequirementsList() {
               />
               <ScheduleChip scheduledRunAt={r.scheduled_run_at} />
               <span className="req-row-title-text-label">
-                {r.title || <em style={{ color: '#94A3B8' }}>{t('requirements.list.noTitle')}</em>}
+                {r.title || <em style={{ color: 'var(--text-3)' }}>{t('requirements.list.noTitle')}</em>}
               </span>
             </div>
             {/* Mirror the project-page chip strip: tags render

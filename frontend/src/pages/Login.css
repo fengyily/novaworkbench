@@ -58,13 +58,13 @@
 .login-field input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
 }
 
 .login-error {
   color: var(--color-error);
   font-size: 13px;
-  background: rgba(239, 68, 68, 0.08);
+  background: color-mix(in srgb, var(--tone-bad) 8%, transparent);
   border-radius: 6px;
   padding: 8px 10px;
 }
@@ -75,7 +75,7 @@
   border: none;
   border-radius: 8px;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--text-1);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

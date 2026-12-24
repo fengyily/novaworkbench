@@ -1,102 +1,16 @@
-/* NovaWorkbench Design System */
+/* NovaWorkbench Design System — Ink Console.
+
+   Colour and scale live in styles/tokens.css (imported first so every rule
+   below can read the semantic tokens). Component classes stay in THIS file:
+   the ui-audit gate treats a shared class as "defined in index.css". */
+@import './styles/tokens.css';
+
 :root {
-  /* Colors */
-  --color-primary: #4F46E5;
-  --color-primary-hover: #4338CA;
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-error: #EF4444;
-  --color-text: #1E293B;
-  --color-text-secondary: #64748B;
-  --color-text-muted: #94A3B8;
-  --color-bg: #F8FAFC;
-  --color-surface: #FFFFFF;
-  --color-border: #E2E8F0;
-  --color-hover: #F1F5F9;
-  --color-active: #EEF2FF;
-
-  /* ── Reasoning-effort ramp (claude CLI --effort) ──────────────────────
-     The 档位条 renders five segments in a light→deep indigo ramp, so the
-     control reads as an AXIS of reasoning depth rather than as five
-     unrelated buttons.
-
-     Every tier but `max` carries DARK text (--color-text, #1E293B) on its
-     fill: #1E293B scores ≈13:1 / 9.8:1 / 7.3:1 / 4.9:1 against the four
-     lighter fills, all above WCAG AA's 4.5:1. `max` is the only tier that
-     needs flipped text — white on #4F46E5 scores ≈6.3:1 — and it lands
-     exactly on the brand color, so "the deepest tier is the brand color"
-     reads as intentional.
-
-     The ramp is deliberately NOT the signal for the selected state: the
-     selection is carried by the underline + weight + position, so the
-     control stays readable for colour-blind and greyscale-print users
-     (see .effort-bar-segment.is-active). */
-  --effort-low: #EEF2FF;
-  --effort-medium: #C7D2FE;
-  --effort-high: #A5B4FC;
-  --effort-xhigh: #818CF8;
-  --effort-max: #4F46E5;
-  --effort-max-on: #FFFFFF;
-
-  /* Mobile-only accents — warmer parchment surface + amber highlight for
-     "AI working" pulse / key CTAs. Kept scoped so the desktop palette stays
-     consistent (these are referenced only inside @media blocks below). */
-  --color-parchment: #FDFCF8;
-  --color-accent-warm: #D97706;
-  --color-accent-cool: #0E7490;
-
-  /* Typography */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
-
-  /* Safe-area insets for notched devices. Defined once so every layout rule
-     reads the same value — if we ever need to disable them (e.g. PWA full-
-     screen mode) we override the vars on a wrapper, not every rule. */
-  --sat: env(safe-area-inset-top, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
-  --sal: env(safe-area-inset-left, 0px);
-  --sar: env(safe-area-inset-right, 0px);
-
-  /* Mobile chrome heights — set once on :root so .app-main padding-bottom
-     and the tab-bar layout read the same value. Defined as 0 on desktop
-     (where the tab bar is hidden) so non-mobile rules don't need their own
-     overrides. */
-  --tabbar-h: 0px;
-
-  /* ── Spacing / radius / shadow tokens ────────────────────────────────
-     Centralized so cross-page styles read the same vocabulary. Without
-     these tokens, individual pages drift: `.detail-section` was 8px,
-     `.wizard-card` 10px, `.login-card` 12px — every page reinvented the
-     corner. The four radii here cover every use site (small = chips,
-     medium = list rows / inline cards, large = page cards, xl = modal). */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
-  --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.18);
-  --shadow-popover: 0 4px 12px rgba(0, 0, 0, 0.10);
-
-  /* Semantic-tone derivations. Used only where the solid token alone is
-     too saturated or too pale — e.g. inline alerts, success/error soft
-     backgrounds, deep-text variants on light fills. Avoid using these
-     when --color-success/--color-error themselves already work. */
-  --color-success-soft: #d1fae5;
-  --color-success-deep: #047857;
-  --color-warning-soft: #fef3c7;
-  --color-warning-deep: #b45309;
-  --color-error-soft: #fee2e2;
-  --color-error-deep: #dc2626;
-  /* Error text on a lightly tinted fill. #dc2626 lands at ~4.4:1 on the
-     9% tint `.test-result` paints, just under AA for body text; this
-     darker step clears it (~6:1) while staying in the same hue. */
-  --color-error-ink: #B91C1C;
-
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1.5;
-  color: var(--color-text);
-  background: var(--color-bg);
+  color: var(--text-1);
+  background: var(--canvas);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -181,14 +95,14 @@ body.no-scroll {
 
 .btn-primary {
   background: var(--color-primary);
-  color: white;
+  color: var(--brand-on);
   border-color: var(--color-primary);
 }
 .btn-primary:hover { background: var(--color-primary-hover); }
 
 .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 4px; }
-.btn-danger { background: #EF4444; color: white; border-color: #EF4444; }
-.btn-danger:hover { background: #DC2626; border-color: #DC2626; }
+.btn-danger { background: var(--tone-bad); color: var(--tone-bad-on); border-color: var(--tone-bad); }
+.btn-danger:hover { background: var(--tone-bad); border-color: var(--tone-bad); }
 
 /* Ghost button — transparent surface, primary-coloured text. Used for
    rare / digressive affordances that shouldn't compete with the panel's
@@ -204,8 +118,8 @@ body.no-scroll {
   color: var(--color-primary);
 }
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(79, 70, 229, 0.08);
-  border-color: rgba(79, 70, 229, 0.18);
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 18%, transparent);
 }
 
 /* ── Unified icon system ────────────────────────────────────────
@@ -254,8 +168,8 @@ body.no-scroll {
   padding: 1px 6px;
   margin-right: 4px;
   border-radius: 999px;
-  background: #EEF2FF;       /* var(--color-active) — soft indigo wash */
-  color: var(--color-primary, #4F46E5);
+  background: var(--brand-soft);       /* var(--color-active) — soft indigo wash */
+  color: var(--color-primary);
   font-size: 11px;
   font-weight: 500;
   line-height: 1.4;
@@ -383,8 +297,8 @@ body.no-scroll {
    CSS. Both pages use this same card frame so the two list surfaces
    read as one visual family. */
 .req-table-wrap {
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #E2E8F0);
+  background: var(--color-surface, var(--surface));
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
   /* Scroll rather than clip. `overflow: hidden` silently cut the last
      column in half on a 1280px viewport with no scrollbar to suggest it
@@ -401,16 +315,16 @@ body.no-scroll {
 
 .req-table thead th {
   text-align: left;
-  background: var(--color-surface-muted, #F8FAFC);
+  background: var(--color-surface-muted, var(--canvas));
   padding: 10px 12px;
   font-size: 13px;
-  color: var(--color-text-secondary, #64748B);
-  border-bottom: 1px solid var(--color-border, #E2E8F0);
+  color: var(--color-text-secondary, var(--text-2));
+  border-bottom: 1px solid var(--color-border, var(--line));
 }
 
 .req-table tbody td {
   padding: 10px 12px;
-  border-bottom: 1px solid var(--color-border-muted, #F1F5F9);
+  border-bottom: 1px solid var(--color-border-muted, var(--line));
   font-size: 14px;
 }
 
@@ -420,7 +334,7 @@ body.no-scroll {
 }
 
 .req-row:hover {
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
 }
 
 /* Full-screen modal override. Apply to the modal box (and optionally its
@@ -473,8 +387,8 @@ body.no-scroll {
   margin: 0 !important;
   border-radius: 0 !important;
   padding: 32px 28px !important;
-  background: #0f172a !important;          /* matches the coding panel dark bg */
-  color: #e2e8f0;
+  background: var(--well) !important;          /* matches the coding panel dark bg */
+  color: var(--text-2);
   overflow-y: auto !important;
   box-shadow: none !important;
 }
@@ -488,8 +402,8 @@ body.no-scroll {
   right: 16px;
   z-index: 10000;
   background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #cbd5e1;
-  color: #1e293b;
+  border: 1px solid var(--line);
+  color: var(--text-1);
   padding: 6px 12px;
   font-size: 13px;
   font-weight: 500;
@@ -498,8 +412,8 @@ body.no-scroll {
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 .fullscreen-close-btn:hover {
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--text-1);
 }
 
 @media (max-width: 768px) {
@@ -562,9 +476,9 @@ body.no-scroll {
   background: var(--color-border);
   transition: background 0.18s ease;
 }
-.model-select-card--analyst::before   { background: #f59e0b; }
-.model-select-card--architect::before { background: #8b5cf6; }
-.model-select-card--developer::before { background: #06b6d4; }
+.model-select-card--analyst::before   { background: var(--tone-live); }
+.model-select-card--architect::before { background: var(--aux-violet); }
+.model-select-card--developer::before { background: var(--aux-teal); }
 
 .model-select-rail {
   /* Reserved for future per-stage decoration (kept as a hook so callers
@@ -585,9 +499,9 @@ body.no-scroll {
   white-space: nowrap;
   flex: none;
 }
-.model-select-card--analyst .model-select-chip   { background: #fef3c7; color: #b45309; }
-.model-select-card--architect .model-select-chip { background: #ede9fe; color: #6d28d9; }
-.model-select-card--developer .model-select-chip { background: #cffafe; color: #0e7490; }
+.model-select-card--analyst .model-select-chip   { background: var(--tone-live-soft); color: var(--tone-live-deep); }
+.model-select-card--architect .model-select-chip { background: var(--aux-violet-soft); color: var(--aux-violet); }
+.model-select-card--developer .model-select-chip { background: var(--aux-teal-soft); color: var(--aux-teal); }
 
 .model-select-input {
   padding: 2px 6px;
@@ -627,8 +541,8 @@ body.no-scroll {
   color: var(--color-text-muted);
   padding: 2px 6px;
   border-radius: 3px;
-  background: rgba(245, 158, 11, 0.08);
-  color: #b45309;
+  background: color-mix(in srgb, var(--tone-live) 8%, transparent);
+  color: var(--tone-live-deep);
   white-space: nowrap;
   flex: none;
 }
@@ -638,8 +552,8 @@ body.no-scroll {
    amber-pulse animation that already runs in ContextUsageBar /
    .ai-pulse-dot.is-work. */
 .model-select-card.is-work {
-  border-color: #d97706;
-  box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.18);
+  border-color: var(--tone-live-deep);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone-live) 18%, transparent);
 }
 .model-select-card.is-work::before {
   animation: model-select-rail-pulse 1.4s ease-in-out infinite;
@@ -658,13 +572,13 @@ body.no-scroll {
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--hover);
+  color: var(--text-2);
   white-space: nowrap;
 }
 .claude-status.working {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--tone-live-soft);
+  color: var(--tone-live-deep);
 }
 
 /* Page title */
@@ -721,24 +635,24 @@ body.no-scroll {
   line-height: 1.4;
 }
 /* requirement lifecycle */
-.status-badge.status-draft      { background: #f1f5f9; color: #475569; }
-.status-badge.status-analyzing  { background: #fef3c7; color: #b45309; }
-.status-badge.status-designing  { background: #ede9fe; color: #6d28d9; }
-.status-badge.status-designed   { background: #dbeafe; color: #1d4ed8; }
-.status-badge.status-developing { background: #cffafe; color: #0e7490; }
-.status-badge.status-done       { background: #d1fae5; color: #047857; }
-.status-badge.status-archived   { background: #f1f5f9; color: #64748b; }
+.status-badge.status-draft      { background: var(--hover); color: var(--text-2); }
+.status-badge.status-analyzing  { background: var(--tone-live-soft); color: var(--tone-live-deep); }
+.status-badge.status-designing  { background: var(--aux-violet-soft); color: var(--aux-violet); }
+.status-badge.status-designed   { background: var(--brand-soft); color: var(--brand-deep); }
+.status-badge.status-developing { background: var(--aux-teal-soft); color: var(--aux-teal); }
+.status-badge.status-done       { background: var(--tone-ok-soft); color: var(--tone-ok-deep); }
+.status-badge.status-archived   { background: var(--hover); color: var(--text-2); }
 /* project status (Dashboard, PlaceholderPages, ProjectDetail info) */
-.status-badge.status-active     { background: #d1fae5; color: #047857; }
-.status-badge.status-missing    { background: #fef3c7; color: #b45309; }
+.status-badge.status-active     { background: var(--tone-ok-soft); color: var(--tone-ok-deep); }
+.status-badge.status-missing    { background: var(--tone-live-soft); color: var(--tone-live-deep); }
 /* weekly-report run status */
-.status-badge.status-error      { background: #fee2e2; color: #dc2626; }
+.status-badge.status-error      { background: var(--tone-bad-soft); color: var(--tone-bad); }
 /* scheduled-task lifecycle (SchedulesPage) */
-.status-badge.status-pending    { background: #f1f5f9; color: #475569; }
-.status-badge.status-running    { background: #cffafe; color: #0e7490; }
-.status-badge.status-succeeded  { background: #d1fae5; color: #047857; }
-.status-badge.status-failed     { background: #fee2e2; color: #dc2626; }
-.status-badge.status-canceled   { background: #f1f5f9; color: #64748b; }
+.status-badge.status-pending    { background: var(--hover); color: var(--text-2); }
+.status-badge.status-running    { background: var(--aux-teal-soft); color: var(--aux-teal); }
+.status-badge.status-succeeded  { background: var(--tone-ok-soft); color: var(--tone-ok-deep); }
+.status-badge.status-failed     { background: var(--tone-bad-soft); color: var(--tone-bad); }
+.status-badge.status-canceled   { background: var(--hover); color: var(--text-2); }
 
 /* ── Requirement kind badges (issue / requirement / idea) ──
    Sit next to the status badge in lists and the detail-page header so the
@@ -755,10 +669,10 @@ body.no-scroll {
   color: var(--color-primary);
   white-space: nowrap;
 }
-.kind-badge.kind-issue       { background: #fee2e2; color: #b91c1c; }
-.kind-badge.kind-requirement { background: #e0e7ff; color: #4338ca; }
-.kind-badge.kind-idea        { background: #cffafe; color: #0e7490; }
-.kind-badge.kind-wiki        { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+.kind-badge.kind-issue       { background: var(--tone-bad-soft); color: var(--tone-bad-deep); }
+.kind-badge.kind-requirement { background: var(--brand-soft); color: var(--brand-deep); }
+.kind-badge.kind-idea        { background: var(--aux-teal-soft); color: var(--aux-teal); }
+.kind-badge.kind-wiki        { background: var(--brand-soft); color: var(--brand-deep); border-color: var(--brand-soft); }
 
 /* ── Type cell (priority dot + kind badge) ──────────────────────────
    Single source for BOTH requirement tables (project-detail tab and
@@ -895,9 +809,9 @@ body.no-scroll {
     width: 56px; height: 56px;
     border-radius: 50%;
     background: var(--color-primary);
-    color: #fff;
+    color: var(--text-1);
     border: none;
-    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 35%, transparent);
     font-size: 26px;
     font-weight: 600;
     z-index: 80;
@@ -908,7 +822,7 @@ body.no-scroll {
   .fab:hover { background: var(--color-primary-hover); }
   .fab:active {
     transform: scale(0.94);
-    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--brand) 30%, transparent);
   }
   /* `.fab-extended` is a pill variant for labelled CTAs (e.g. 新建需求).
      Auto width, smaller font, icon + label inline. */
@@ -919,7 +833,7 @@ body.no-scroll {
     border-radius: 24px;
     font-size: 14px;
     gap: 6px;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--brand) 28%, transparent);
   }
   /* Hide the FAB on pages that don't need it (detail pages, settings). */
   .fab-hidden { display: none !important; }
@@ -1036,11 +950,11 @@ body.no-scroll {
 }
 .ai-pulse-dot.is-work {
   background: var(--color-accent-warm);
-  box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.4);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-live) 40%, transparent);
   animation: ai-pulse 1.4s ease-in-out infinite;
 }
 @keyframes ai-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.4); }
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-live) 40%, transparent); }
   70%  { box-shadow: 0 0 0 8px rgba(217, 119, 6, 0); }
   100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
 }
@@ -1055,7 +969,7 @@ body.no-scroll {
    较 ai-pulse 的 1.4s 略慢一些以避免两处同时脉动时产生共振噪音。 */
 @keyframes claude-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-live) 55%, transparent);
     transform: scale(1);
     filter: brightness(1);
   }
@@ -1366,7 +1280,7 @@ body.no-scroll {
 }
 .modal-risk-panel {
   background: var(--color-error-soft);
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--tone-bad);
   border-radius: var(--radius-md);
   padding: 12px;
   margin-bottom: 14px;
@@ -1374,7 +1288,7 @@ body.no-scroll {
   color: var(--color-error-deep);
 }
 .modal-risk-title { font-weight: 600; margin-bottom: 4px; color: var(--color-error-deep); }
-.modal-risk-desc { color: #991B1B; }
+.modal-risk-desc { color: var(--tone-bad-deep); }
 .modal-risk-check {
   display: flex;
   align-items: center;
@@ -1417,12 +1331,12 @@ body.no-scroll {
   box-sizing: border-box;
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
-.form-input:hover { border-color: #CBD5E1; }
+.form-input:hover { border-color: var(--line); }
 .form-input:focus {
   outline: none;
   border-color: var(--color-primary);
   background: var(--color-surface);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
 }
 /* Keyboard-only focus ring: for users navigating without a mouse, a
    visible outline beats the subtle box-shadow (which the mouse-hover
@@ -1449,10 +1363,10 @@ select.form-input { cursor: pointer; }
   color: var(--color-text);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.search-input:hover { border-color: #CBD5E1; }
+.search-input:hover { border-color: var(--line); }
 .search-input:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.10);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 10%, transparent);
 }
 .search-input-icon {
   color: var(--color-text-muted);
@@ -1736,7 +1650,7 @@ pre.test-result-detail {
 .toast-error {
   background: var(--color-error-soft);
   color: var(--color-error-deep);
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--tone-bad);
   border-radius: var(--radius-md);
   padding: 12px;
   margin-bottom: 16px;
@@ -1744,7 +1658,7 @@ pre.test-result-detail {
 .toast-warning {
   background: var(--color-warning-soft);
   color: var(--color-warning-deep);
-  border: 1px solid #fdba74;
+  border: 1px solid var(--log-warn);
   border-radius: var(--radius-md);
   padding: 12px;
   margin-bottom: 16px;
@@ -1898,19 +1812,19 @@ pre.test-result-detail {
 .schedule-freq-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .schedule-freq-pill {
   padding: 6px 14px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 999px;
-  background: #fff;
-  color: var(--color-text, #334155);
+  background: var(--surface);
+  color: var(--color-text, var(--text-1));
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
 }
-.schedule-freq-pill:hover:not(:disabled) { border-color: var(--color-primary, #4F46E5); }
+.schedule-freq-pill:hover:not(:disabled) { border-color: var(--color-primary); }
 .schedule-freq-pill.active {
-  background: var(--color-primary, #4F46E5);
-  border-color: var(--color-primary, #4F46E5);
-  color: #fff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--brand-on);
 }
 .schedule-freq-pill:disabled { opacity: 0.6; cursor: default; }
 
@@ -1918,19 +1832,19 @@ pre.test-result-detail {
 .schedule-weekday-pill {
   width: 34px;
   height: 34px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: #fff;
-  color: var(--color-text, #334155);
+  background: var(--surface);
+  color: var(--color-text, var(--text-1));
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
 }
-.schedule-weekday-pill:hover:not(:disabled) { border-color: var(--color-primary, #4F46E5); }
+.schedule-weekday-pill:hover:not(:disabled) { border-color: var(--color-primary); }
 .schedule-weekday-pill.active {
-  background: var(--color-primary, #4F46E5);
-  border-color: var(--color-primary, #4F46E5);
-  color: #fff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--brand-on);
 }
 .schedule-weekday-pill:disabled { opacity: 0.6; cursor: default; }
 /* The scheduled-task log modal now lives in SchedulesPage.css under
@@ -1954,25 +1868,25 @@ pre.test-result-detail {
 .pagination-info {
   margin-right: auto;
   font-size: 12px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
 }
 
 .pagination .btn {
   min-width: 32px;
-  border: 1px solid var(--color-border, #e2e8f0);
-  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, var(--line));
+  background: var(--color-surface, var(--surface));
   color: var(--color-text);
 }
 
 .pagination .btn:hover:not(:disabled):not(.active) {
-  border-color: var(--color-primary, #4f46e5);
-  color: var(--color-primary, #4f46e5);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .pagination .btn.active {
-  background: var(--color-primary, #4f46e5);
-  border-color: var(--color-primary, #4f46e5);
-  color: #fff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--brand-on);
   cursor: default;
 }
 
@@ -1983,7 +1897,7 @@ pre.test-result-detail {
 
 .pagination-ellipsis {
   padding: 0 2px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   font-size: 12px;
 }
 
@@ -2005,25 +1919,25 @@ pre.test-result-detail {
   height: 24px;
   line-height: 24px;
   font-size: 16px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
   cursor: pointer;
   transition: color 0.15s;
 }
-.star-btn:hover:not(:disabled) { color: #f59e0b; }
-.star-btn.on { color: #f59e0b; }
+.star-btn:hover:not(:disabled) { color: var(--tone-live); }
+.star-btn.on { color: var(--tone-live); }
 .star-btn:disabled { opacity: 0.5; cursor: progress; }
 
 .pinned-section { margin-bottom: 24px; }
 .pinned-section-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text, #334155);
+  color: var(--color-text, var(--text-1));
   margin: 0 0 8px;
 }
 .project-list-section-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text, #334155);
+  color: var(--color-text, var(--text-1));
   margin: 0 0 8px;
 }
 
@@ -2176,4 +2090,303 @@ pre.test-result-detail {
     min-width: 0;
     padding: 6px 4px;
   }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Ink Console — shared component layer.
+
+   Everything below is theme-agnostic: it only reads semantic tokens, so the
+   dark and light palettes come for free. Page stylesheets may adjust spacing
+   and layout, but a colour literal or a status colour of their own is a bug.
+   ════════════════════════════════════════════════════════════════════════ */
+
+body {
+  background: var(--canvas);
+  color: var(--text-1);
+}
+
+/* ── Page template ───────────────────────────────────────────────────────
+   Every page is: head (eyebrow / title / description / meta / actions) →
+   body (panels). Detail pages add a breadcrumb above the title. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: var(--content-max);
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.page-head-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.page-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.page-title {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-1);
+}
+.page-desc {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  max-width: 72ch;
+}
+.page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+.page-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+@media (max-width: 640px) {
+  .page-head { flex-direction: column; }
+  .page-actions { width: 100%; }
+}
+
+/* ── Panel ─────────────────────────────────────────────────────────────── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.panel-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+}
+.panel-body { padding: var(--sp-4); }
+.panel-foot {
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+
+/* ── Data table ────────────────────────────────────────────────────────── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--text-3);
+}
+.data-table tbody td {
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-1);
+}
+.data-table tbody tr:hover { background: var(--hover); }
+.data-table .num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ── Badges + tone contract ──────────────────────────────────────────────
+   A tone carries COLOUR ONLY. The label (and any icon) still says exactly
+   what the state is, so collapsing eleven status palettes into six tones
+   never loses information. `live` is reserved for "an agent is running
+   right now"; `warn` is the same amber but static. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+.badge-outline {
+  background: transparent;
+  border-color: currentColor;
+}
+.tone-neutral { color: var(--tone-neutral-deep); background: var(--tone-neutral-soft); }
+.tone-info    { color: var(--tone-info-deep);    background: var(--tone-info-soft); }
+.tone-live    { color: var(--tone-live-deep);    background: var(--tone-live-soft); }
+.tone-warn    { color: var(--tone-warn-deep);    background: var(--tone-warn-soft); }
+.tone-ok      { color: var(--tone-ok-deep);      background: var(--tone-ok-soft); }
+.tone-bad     { color: var(--tone-bad-deep);     background: var(--tone-bad-soft); }
+.tone-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* ── Live signal ─────────────────────────────────────────────────────────
+   The one warm accent in the product: a 2px top line on whatever container
+   is streaming, plus a pulsing dot and a mono timer. */
+.is-live { position: relative; }
+.is-live::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--tone-live);
+  z-index: 2;
+}
+.is-live::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18%;
+  height: 2px;
+  background: color-mix(in srgb, var(--tone-live-on) 70%, transparent);
+  z-index: 3;
+  animation: live-sweep 1.6s linear infinite;
+}
+@keyframes live-sweep {
+  from { transform: translateX(0); }
+  to   { transform: translateX(555%); }
+}
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tone-live-deep);
+  font-variant-numeric: tabular-nums;
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone-live);
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot, .is-live::after { animation: none; }
+  .is-live::after { display: none; }
+}
+
+/* ── Empty / loading ───────────────────────────────────────────────────── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+  color: var(--text-3);
+}
+.empty-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spinner-turn 0.8s linear infinite;
+}
+@keyframes spinner-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
+
+/* ── Utilities ─────────────────────────────────────────────────────────── */
+.mono { font-family: var(--font-mono); }
+.tnum { font-variant-numeric: tabular-nums; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-2);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
 }

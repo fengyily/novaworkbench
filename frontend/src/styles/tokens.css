@@ -1,0 +1,292 @@
+/* ────────────────────────────────────────────────────────────────────────
+   Ink Console — design tokens.
+
+   This file is the ONLY place where a colour literal or a scale value is
+   allowed to live. Every component / page stylesheet reads semantic tokens,
+   so a theme is nothing more than a second set of token values:
+
+     :root                    → dark (default)
+     [data-theme='light']     → light
+
+   Legacy token names (--color-primary, --color-border, …) are kept as
+   aliases of the semantic layer so the ~2.7k existing var() call sites
+   theme correctly without being rewritten.
+   ──────────────────────────────────────────────────────────────────────── */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* ── Surfaces ─────────────────────────────────────────────────────── */
+  --canvas: #0B1220;          /* page background (ink) */
+  --surface: #101A2B;         /* sidebar / panel / card */
+  --surface-2: #16223A;       /* raised surface, table header */
+  --hover: #16223A;           /* interactive hover fill */
+  --active: #152742;          /* selected / current fill */
+  --well: #0A111D;           /* log / code surface */
+  --line: #22314C;            /* hairline separator */
+  --line-strong: #33456A;     /* control border */
+
+  /* ── Text ─────────────────────────────────────────────────────────── */
+  --text-1: #E8EEF7;          /* primary copy */
+  --text-2: #A3B1C6;          /* secondary copy */
+  --text-3: #7C8CA6;          /* muted / structure labels */
+
+  /* ── Brand (signal) ───────────────────────────────────────────────── */
+  --brand: #4DA3FF;
+  --brand-hover: #74B6FF;
+  --brand-deep: #93C5FD;      /* brand-coloured text on a soft fill */
+  --brand-soft: #14263F;
+  --brand-on: #06121F;        /* text on a brand fill */
+
+  /* ── Tones ────────────────────────────────────────────────────────── */
+  --tone-ok: #34D399;
+  --tone-ok-soft: #0F2A22;
+  --tone-ok-deep: #6EE7B7;
+  --tone-ok-on: #04120D;
+
+  --tone-bad: #F87171;
+  --tone-bad-soft: #2C1517;
+  --tone-bad-deep: #FCA5A5;
+  --tone-bad-on: #1A0506;
+
+  /* live = an agent is running right now (the only warm signal). */
+  --tone-live: #F5A524;
+  --tone-live-soft: #2B2110;
+  --tone-live-deep: #F7C36B;
+  --tone-live-on: #1A1204;
+
+  /* warn = needs attention but nothing is streaming (static amber). */
+  --tone-warn: var(--tone-live);
+  --tone-warn-soft: var(--tone-live-soft);
+  --tone-warn-deep: var(--tone-live-deep);
+  --tone-warn-on: var(--tone-live-on);
+
+  --tone-info: var(--brand);
+  --tone-info-soft: var(--brand-soft);
+  --tone-info-deep: var(--brand-deep);
+  --tone-info-on: var(--brand-on);
+
+  --tone-neutral: var(--text-3);
+  --tone-neutral-soft: var(--hover);
+  --tone-neutral-deep: var(--text-2);
+  --tone-neutral-on: var(--text-1);
+
+  /* ── Log / diff surfaces ──────────────────────────────────────────── */
+  /* Auxiliary hues — log line types and the rare teal/violet chip. */
+  --aux-teal: #2DD4BF;
+  --aux-teal-soft: #0E2A2B;
+  --aux-violet: #A78BFA;
+  --aux-violet-soft: #211C3A;
+
+  --log-stdout: var(--text-1);
+  --log-muted: var(--text-3);
+  --log-phase: var(--brand);
+  --log-tool: #A78BFA;
+  --log-knowledge: #2DD4BF;
+  --log-warn: var(--tone-live);
+  --log-error: var(--tone-bad);
+  --log-ok: var(--tone-ok);
+
+  --diff-add-bg: #0F2A22;
+  --diff-add-text: #6EE7B7;
+  --diff-del-bg: #2C1517;
+  --diff-del-text: #FCA5A5;
+
+  /* ── Shadows (dark uses lines + surface steps, not shadows) ───────── */
+  --shadow-card: none;
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --overlay: rgba(4, 8, 16, 0.66);
+
+  /* ── Reasoning-effort ramp (claude CLI --effort) ──────────────────── */
+  --effort-low: #16243C;
+  --effort-medium: #1B355C;
+  --effort-high: #1F4B86;
+  --effort-xhigh: #2A6BC0;
+  --effort-max: var(--brand);
+  --effort-max-on: var(--brand-on);
+  --effort-on: var(--text-1);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --canvas: #F3F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #F8FAFC;
+  --hover: #F1F5F9;
+  --active: #E8F1FF;
+  --well: #F1F5F9;
+  --line: #DDE3ED;
+  --line-strong: #C3CCDA;
+
+  --text-1: #0F1A2C;
+  --text-2: #475569;
+  --text-3: #64748B;
+
+  --brand: #1F6FEB;
+  --brand-hover: #1A5FD0;
+  --brand-deep: #1A4FBF;
+  --brand-soft: #E8F1FF;
+  --brand-on: #FFFFFF;
+
+  --tone-ok: #047857;
+  --tone-ok-soft: #D1FAE5;
+  --tone-ok-deep: #065F46;
+  --tone-ok-on: #FFFFFF;
+
+  --tone-bad: #DC2626;
+  --tone-bad-soft: #FEE2E2;
+  --tone-bad-deep: #991B1B;
+  --tone-bad-on: #FFFFFF;
+
+  --tone-live: #B45309;
+  --tone-live-soft: #FEF3C7;
+  --tone-live-deep: #92400E;
+  --tone-live-on: #FFFFFF;
+
+  --log-tool: #6D28D9;
+  --log-knowledge: #0F766E;
+
+  --aux-teal: #0F766E;
+  --aux-teal-soft: #CCFBF1;
+  --aux-violet: #6D28D9;
+  --aux-violet-soft: #EDE9FE;
+
+  --diff-add-bg: #ECFDF5;
+  --diff-add-text: #065F46;
+  --diff-del-bg: #FEF2F2;
+  --diff-del-text: #991B1B;
+
+  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --shadow-popover: 0 4px 12px rgba(15, 23, 42, 0.10);
+  --shadow-modal: 0 8px 32px rgba(15, 23, 42, 0.18);
+  --overlay: rgba(15, 23, 42, 0.45);
+
+  --effort-low: #E8F1FF;
+  --effort-medium: #C7D8F7;
+  --effort-high: #9DBDF3;
+  --effort-xhigh: #5E97EC;
+  --effort-max: var(--brand);
+  --effort-max-on: var(--brand-on);
+  --effort-on: var(--text-1);
+}
+
+/* ── Scale (theme independent) ────────────────────────────────────────── */
+:root {
+  /* Typography — 8 steps, 3 weights. */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas,
+    'Liberation Mono', Menlo, monospace;
+
+  --fs-micro: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 24px;
+  --fs-2xl: 32px;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* Spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Radius — 4 steps. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  /* Motion — 2 steps. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+
+  /* Layout */
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 48px;
+  --content-max: 1440px;
+  --gutter: 24px;
+  --control-h: 32px;
+  --control-h-sm: 26px;
+  --control-h-lg: 38px;
+
+  /* Safe-area insets for notched devices. */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+
+  /* Mobile chrome height — 0 on desktop, set inside the mobile media query. */
+  --tabbar-h: 0px;
+
+  /* ── Legacy aliases ──────────────────────────────────────────────────
+     Kept so the existing ~2.7k var() call sites resolve to the semantic
+     layer instead of drifting. New code should use the semantic names. */
+  --color-primary: var(--brand);
+  --color-primary-hover: var(--brand-hover);
+  --color-success: var(--tone-ok);
+  --color-success-soft: var(--tone-ok-soft);
+  --color-success-deep: var(--tone-ok-deep);
+  --color-warning: var(--tone-live);
+  --color-warning-soft: var(--tone-live-soft);
+  --color-warning-deep: var(--tone-live-deep);
+  --color-error: var(--tone-bad);
+  --color-error-soft: var(--tone-bad-soft);
+  --color-error-deep: var(--tone-bad-deep);
+  --color-error-ink: var(--tone-bad-deep);
+  --color-danger: var(--tone-bad);
+  --color-danger-soft: var(--tone-bad-soft);
+
+  --color-text: var(--text-1);
+  --color-text-secondary: var(--text-2);
+  --color-text-muted: var(--text-3);
+  --color-bg: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--hover);
+  --color-border: var(--line);
+  --color-border-muted: var(--line);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+
+  /* Names some page stylesheets invented locally — defined once here so a
+     missing definition can never silently fall back to a literal. */
+  --text-strong: var(--text-1);
+  --text-primary: var(--text-1);
+  --text-secondary: var(--text-2);
+  --text-muted: var(--text-3);
+  --border-color: var(--line);
+  --border-soft: var(--line);
+  --panel-surface: var(--surface);
+  --bg-primary: var(--canvas);
+  --bg-secondary: var(--hover);
+  --accent: var(--brand);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-popover);
+
+  /* Mobile-only accents. */
+  --color-parchment: var(--canvas);
+  --color-accent-warm: var(--tone-live);
+  --color-accent-cool: var(--log-knowledge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}

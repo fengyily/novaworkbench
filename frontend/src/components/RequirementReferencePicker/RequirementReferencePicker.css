@@ -32,7 +32,7 @@
 
 .req-ref-limit-hint {
   font-size: 11px;
-  color: var(--color-warning, #F59E0B);
+  color: var(--color-warning);
 }
 
 /* --- Candidate dropdown ----------------------------------------- */
@@ -42,9 +42,9 @@
   flex-direction: column;
   max-height: 260px;
   overflow-y: auto;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
@@ -55,11 +55,11 @@
   width: 100%;
   padding: 8px 10px;
   border: none;
-  border-bottom: 1px solid var(--color-border, #E2E8F0);
+  border-bottom: 1px solid var(--color-border, var(--line));
   background: transparent;
   text-align: left;
   font: inherit;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   cursor: pointer;
   transition: background-color 120ms ease;
 }
@@ -67,7 +67,7 @@
 .req-ref-candidate:last-of-type { border-bottom: none; }
 
 .req-ref-candidate:hover {
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
 }
 
 .req-ref-candidate-title {
@@ -89,11 +89,11 @@
 
 .req-ref-mini-chip {
   padding: 1px 6px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 999px;
   font-size: 10px;
   line-height: 1.6;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   white-space: nowrap;
 }
 
@@ -104,14 +104,14 @@
 }
 
 .req-ref-mini-chip--has-design {
-  border-color: var(--color-success, #10B981);
-  color: var(--color-success, #10B981);
+  border-color: var(--color-success);
+  color: var(--color-success);
 }
 
 .req-ref-candidate-add {
   flex: 0 0 auto;
   font-size: 12px;
-  color: var(--color-primary, #4F46E5);
+  color: var(--color-primary);
   white-space: nowrap;
 }
 
@@ -119,7 +119,7 @@
 .req-ref-more {
   padding: 10px;
   font-size: 12px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* --- Selected chips --------------------------------------------- */
@@ -132,7 +132,7 @@
 
 .req-ref-selected-count {
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   font-variant-numeric: tabular-nums;
 }
 
@@ -141,14 +141,14 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
 }
 
 .req-ref-chip--inherited {
   border-style: dashed;
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
 }
 
 .req-ref-chip-head {
@@ -171,9 +171,9 @@
   flex: 0 0 auto;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
   font-size: 10px;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   white-space: nowrap;
 }
 
@@ -185,12 +185,12 @@
   font: inherit;
   font-size: 12px;
   line-height: 1;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   cursor: pointer;
 }
 
 .req-ref-chip-remove:hover:not(:disabled) {
-  color: var(--color-danger, #EF4444);
+  color: var(--color-danger);
 }
 
 .req-ref-chip-remove:disabled {

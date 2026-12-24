@@ -469,7 +469,8 @@ make ui-audit-check                                    # CI 门禁(无浏览器�
 - **Go router**: `mux.HandleFunc("METHOD /path/{id}", ...)`; read path params with `r.PathValue("id")`.
 - **`WriteTimeout: 0`** on the server — SSE and long background jobs manage their own timeouts; do not add a global write timeout.
 - **Language**: code/comments in English; UI text and AI prompts in Chinese.
-- **Design system** (CSS variables in `index.css`): Indigo primary `#4F46E5`, Slate text `#64748B`, Emerald success `#10B981`.
+- **Design system**: colour + scale tokens live in `frontend/src/styles/tokens.css` (imported first by `index.css`) — the only place a colour literal may appear. Dark is the default theme (`data-theme="dark"`), light is `[data-theme="light"]`; the preference is `localStorage['nova_theme']`, resolved by an inline script in `frontend/index.html` before the CSS loads. Component classes stay in `index.css`. See `docs/design-system.md`.
+- **Status colours go through the tone contract**: `utils/statusTone.ts` maps a domain status to `neutral | info | live | warn | ok | bad`; render with `StatusBadge` / `tone-*` classes. `live` (amber + pulse + `.is-live` top line) is reserved for "an agent is running right now"; `warn` is the same amber, static. Fonts: self-hosted IBM Plex Sans / Mono (latin subset), CJK via the system stack.
 - **Requirement status lifecycle**: `draft → analyzing → designing → designed → developing → done` (plus `archived`). Three role-gated stages (analyst / architect / developer); each completion gate is a manual user action.
 - **i18n key 规范**: 增删 i18n key 必须同步更新 `frontend/src/i18n/locales/{zh-CN,en-US}.ts`;CI 跑 `scripts/check-i18n-keys.mjs`(zh/en 同步校验)与 `scripts/check-i18n-cjk.sh`(扫 zh 漏译)。
 - **ExecEnv 约定**: `local / agent-server` 必须在 design / coding / sub-task 三阶段以及 Code Review 都通过 `ExecEnvSelect.tsx` 暴露选择;后端经 `BuildRemoteEnvPairs*` 决定本地 spawn 或 SSH 远端执行。

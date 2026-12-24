@@ -20,19 +20,19 @@
 .attachment-panel__title {
   font-weight: 600;
   font-size: 14px;
-  color: var(--text-strong, #1e293b);
+  color: var(--text-strong, var(--text-1));
 }
 
 .attachment-panel__hint {
   font-size: 12px;
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted, var(--text-2));
   margin-top: 2px;
 }
 
 .attachment-panel__error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--tone-bad-soft);
+  border: 1px solid var(--tone-bad);
+  color: var(--tone-bad-deep);
   padding: 8px 12px;
   border-radius: 6px;
   font-size: 13px;
@@ -48,17 +48,17 @@
   justify-content: center;
   gap: 4px;
   padding: 24px 12px;
-  border: 2px dashed var(--border-soft, #cbd5e1);
+  border: 2px dashed var(--border-soft, var(--line));
   border-radius: 8px;
-  background: var(--bg-subtle, #f8fafc);
+  background: var(--bg-subtle, var(--canvas));
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .attachment-panel__dropzone:hover,
 .attachment-panel__dropzone.is-dragging {
-  border-color: var(--color-primary, #4f46e5);
-  background: rgba(79, 70, 229, 0.04);
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--brand) 4%, transparent);
 }
 
 .attachment-panel__dropzone-icon {
@@ -68,12 +68,12 @@
 
 .attachment-panel__dropzone-hint {
   font-size: 13px;
-  color: var(--text-strong, #334155);
+  color: var(--text-strong, var(--text-1));
 }
 
 .attachment-panel__dropzone-limit {
   font-size: 11px;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--text-3));
 }
 
 /* queue */
@@ -83,8 +83,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  background: var(--tone-live-soft);
+  border: 1px solid var(--log-warn);
   border-radius: 6px;
 }
 
@@ -105,15 +105,15 @@
 .attachment-panel__queue-desc {
   font: inherit;
   padding: 4px 8px;
-  border: 1px solid var(--border-soft, #cbd5e1);
+  border: 1px solid var(--border-soft, var(--line));
   border-radius: 4px;
-  background: white;
+  background: var(--surface);
   font-size: 13px;
 }
 
 .attachment-panel__queue-desc:focus {
   outline: none;
-  border-color: var(--color-primary, #4f46e5);
+  border-color: var(--color-primary);
 }
 
 .attachment-panel__queue-remove {
@@ -121,19 +121,19 @@
   border: 0;
   cursor: pointer;
   font-size: 18px;
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted, var(--text-2));
   padding: 0 6px;
   line-height: 1;
 }
 
 .attachment-panel__queue-remove:hover {
-  color: #dc2626;
+  color: var(--tone-bad);
 }
 
 .attachment-panel__upload-btn {
   align-self: flex-end;
-  background: var(--color-primary, #4f46e5);
-  color: white;
+  background: var(--color-primary);
+  color: var(--brand-on);
   border: 0;
   border-radius: 4px;
   padding: 6px 14px;
@@ -155,17 +155,17 @@
 }
 
 .attachment-panel__empty {
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--text-3));
   font-size: 13px;
   text-align: center;
   padding: 16px 0;
 }
 
 .attachment-panel__row {
-  border: 1px solid var(--border-soft, #e2e8f0);
+  border: 1px solid var(--border-soft, var(--line));
   border-radius: 6px;
   padding: 8px 12px;
-  background: white;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -180,7 +180,7 @@
 .attachment-panel__filename {
   flex: 1;
   font-size: 13px;
-  color: var(--color-primary, #4f46e5);
+  color: var(--color-primary);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -195,15 +195,15 @@
 .attachment-panel__archive-badge {
   margin-left: 6px;
   font-size: 11px;
-  color: #b45309;
-  background: #fef3c7;
+  color: var(--tone-live-deep);
+  background: var(--tone-live-soft);
   border-radius: 3px;
   padding: 1px 6px;
 }
 
 .attachment-panel__size {
   font-size: 11px;
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted, var(--text-2));
   flex-shrink: 0;
 }
 
@@ -217,12 +217,12 @@
 }
 
 .attachment-panel__row-actions button:hover {
-  background: #fee2e2;
+  background: var(--tone-bad-soft);
 }
 
 .attachment-panel__desc {
   font-size: 12px;
-  color: var(--text-strong, #334155);
+  color: var(--text-strong, var(--text-1));
   padding: 4px 6px;
   border-radius: 3px;
   cursor: text;
@@ -231,11 +231,11 @@
 }
 
 .attachment-panel__desc:hover {
-  background: var(--bg-subtle, #f1f5f9);
+  background: var(--bg-subtle, var(--hover));
 }
 
 .attachment-panel__desc-empty {
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--text-3));
   font-style: italic;
 }
 
@@ -244,7 +244,7 @@
   font: inherit;
   font-size: 12px;
   padding: 6px 8px;
-  border: 1px solid var(--color-primary, #4f46e5);
+  border: 1px solid var(--color-primary);
   border-radius: 3px;
   resize: vertical;
   min-height: 36px;
@@ -257,8 +257,8 @@
 /* archive manifest preview */
 
 .attachment-panel__manifest {
-  background: #f8fafc;
-  border-top: 1px solid var(--border-soft, #e2e8f0);
+  background: var(--canvas);
+  border-top: 1px solid var(--border-soft, var(--line));
   margin: 4px -12px -8px;
   padding: 8px 12px;
   border-radius: 0 0 6px 6px;
@@ -266,7 +266,7 @@
 
 .attachment-panel__manifest-header {
   font-size: 11px;
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted, var(--text-2));
   margin-bottom: 4px;
 }
 
@@ -277,21 +277,21 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border: 1px dashed var(--border-soft, #cbd5e1);
+  border: 1px dashed var(--border-soft, var(--line));
   border-radius: 6px;
-  background: var(--bg-subtle, #f8fafc);
+  background: var(--bg-subtle, var(--canvas));
   cursor: pointer;
   font-size: 13px;
-  color: var(--text-strong, #334155);
+  color: var(--text-strong, var(--text-1));
   transition: border-color 0.15s ease, background-color 0.15s ease;
   user-select: none;
 }
 
 .attachment-panel__dropzone--compact:hover,
 .attachment-panel__dropzone--compact.is-dragging {
-  border-color: var(--color-primary, #4f46e5);
-  background: rgba(79, 70, 229, 0.04);
-  color: var(--color-primary, #4f46e5);
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--brand) 4%, transparent);
+  color: var(--color-primary);
 }
 
 .attachment-panel__compact-icon {
@@ -307,8 +307,8 @@
 
 .attachment-panel__insert-ref {
   background: transparent;
-  border: 1px solid var(--color-primary, #4f46e5);
-  color: var(--color-primary, #4f46e5);
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
   border-radius: 3px;
   padding: 1px 8px;
   font-size: 12px;
@@ -318,6 +318,6 @@
 }
 
 .attachment-panel__insert-ref:hover {
-  background: rgba(79, 70, 229, 0.08);
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
 }
 

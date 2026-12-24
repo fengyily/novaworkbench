@@ -50,9 +50,9 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 100%);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+  background: var(--brand);
+  color: var(--brand-on);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand) 25%, transparent);
 }
 
 .schedules-header-meta {
@@ -90,7 +90,7 @@
 
 .schedules-next-fire.overdue {
   background: var(--color-error-soft);
-  border-color: #fca5a5;
+  border-color: var(--tone-bad);
 }
 
 .schedules-next-fire.overdue .schedules-next-fire-value {
@@ -174,22 +174,22 @@
 
 .schedules-pill.active .schedules-pill-count {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--text-1);
 }
 
 /* Pill is tinted to its status when active so the user reads both
    "what status" and "what filter" from one chip. Inactive pills
    stay neutral so the page doesn't read as a color riot. */
-.schedules-pill.active.schedules-pill-pending    { background: #f1f5f9; border-color: #94a3b8; color: #475569; }
-.schedules-pill.active.schedules-pill-pending    .schedules-pill-count { background: #475569; }
-.schedules-pill.active.schedules-pill-running    { background: #cffafe; border-color: #06b6d4; color: #0e7490; }
-.schedules-pill.active.schedules-pill-running    .schedules-pill-count { background: #0891b2; }
-.schedules-pill.active.schedules-pill-succeeded  { background: #d1fae5; border-color: #10b981; color: #047857; }
-.schedules-pill.active.schedules-pill-succeeded  .schedules-pill-count { background: #059669; }
-.schedules-pill.active.schedules-pill-failed     { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
-.schedules-pill.active.schedules-pill-failed     .schedules-pill-count { background: #dc2626; }
-.schedules-pill.active.schedules-pill-canceled   { background: #f1f5f9; border-color: #cbd5e1; color: #64748b; }
-.schedules-pill.active.schedules-pill-canceled   .schedules-pill-count { background: #64748b; }
+.schedules-pill.active.schedules-pill-pending    { background: var(--hover); border-color: var(--line-strong); color: var(--text-2); }
+.schedules-pill.active.schedules-pill-pending    .schedules-pill-count { background: var(--line-strong); }
+.schedules-pill.active.schedules-pill-running    { background: var(--aux-teal-soft); border-color: var(--aux-teal); color: var(--aux-teal); }
+.schedules-pill.active.schedules-pill-running    .schedules-pill-count { background: var(--aux-teal); }
+.schedules-pill.active.schedules-pill-succeeded  { background: var(--tone-ok-soft); border-color: var(--tone-ok); color: var(--tone-ok-deep); }
+.schedules-pill.active.schedules-pill-succeeded  .schedules-pill-count { background: var(--tone-ok); }
+.schedules-pill.active.schedules-pill-failed     { background: var(--tone-bad-soft); border-color: var(--tone-bad); color: var(--tone-bad-deep); }
+.schedules-pill.active.schedules-pill-failed     .schedules-pill-count { background: var(--tone-bad); }
+.schedules-pill.active.schedules-pill-canceled   { background: var(--hover); border-color: var(--line); color: var(--text-2); }
+.schedules-pill.active.schedules-pill-canceled   .schedules-pill-count { background: var(--line-strong); }
 
 /* ── Type filter — same vocabulary as kind chips ─────────────── */
 .schedules-type-chip {
@@ -211,16 +211,16 @@
 }
 
 .schedules-type-chip.active.schedules-type-design {
-  border-color: #4f46e5;
-  background: #eef2ff;
-  color: #4338ca;
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-deep);
   font-weight: 600;
 }
 
 .schedules-type-chip.active.schedules-type-coding {
-  border-color: #06b6d4;
-  background: #cffafe;
-  color: #0e7490;
+  border-color: var(--aux-teal);
+  background: var(--aux-teal-soft);
+  color: var(--aux-teal);
   font-weight: 600;
 }
 
@@ -267,28 +267,28 @@
 }
 
 .schedules-row:hover {
-  border-color: #cbd5e1;
+  border-color: var(--line);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
 }
 
 /* Status rail colors. The default slate matches the .color-border
    so unstyled rows don't pop. */
-.schedules-row.schedules-row-pending::before   { background: #94a3b8; }
-.schedules-row.schedules-row-running::before   { background: #06b6d4; }
-.schedules-row.schedules-row-succeeded::before { background: #10b981; }
-.schedules-row.schedules-row-failed::before    { background: #ef4444; }
-.schedules-row.schedules-row-canceled::before  { background: #cbd5e1; }
+.schedules-row.schedules-row-pending::before   { background: var(--line-strong); }
+.schedules-row.schedules-row-running::before   { background: var(--aux-teal); }
+.schedules-row.schedules-row-succeeded::before { background: var(--tone-ok); }
+.schedules-row.schedules-row-failed::before    { background: var(--tone-bad); }
+.schedules-row.schedules-row-canceled::before  { background: var(--line-strong); }
 
 /* Running rows pulse the rail so the user can spot them in a long
    list without reading every badge. Same vibe as the .ai-pulse-dot
    animation already in use. */
 .schedules-row.schedules-row-running::before {
   animation: schedule-rail-pulse 1.4s ease-in-out infinite;
-  box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.5);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--aux-teal) 50%, transparent);
 }
 
 @keyframes schedule-rail-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.45); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--aux-teal) 45%, transparent); }
   50%      { box-shadow: 0 0 0 6px rgba(6, 182, 212, 0); }
 }
 
@@ -328,13 +328,13 @@
 }
 
 .schedules-type-badge.type-design {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
 }
 
 .schedules-type-badge.type-coding {
-  background: #cffafe;
-  color: #0e7490;
+  background: var(--aux-teal-soft);
+  color: var(--aux-teal);
 }
 
 /* Recurrence cadence chip (🔁 每天 09:00) shown next to the type badge. */
@@ -347,8 +347,8 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--tone-live-soft);
+  color: var(--tone-live-deep);
 }
 
 /* Paused-plan chip + row dimming. */
@@ -359,8 +359,8 @@
   border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
-  background: #e2e8f0;
-  color: #475569;
+  background: var(--line);
+  color: var(--text-2);
 }
 .schedules-row.schedules-row-paused { opacity: 0.72; }
 
@@ -474,7 +474,7 @@
 
 .schedules-row-actions .btn.schedules-btn-danger {
   color: var(--color-error-deep);
-  border-color: #fca5a5;
+  border-color: var(--tone-bad);
   background: transparent;
 }
 
@@ -499,7 +499,7 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #eef2ff 0%, #ede9fe 100%);
+  background: var(--brand-soft);
   color: var(--color-primary);
   margin-bottom: 14px;
 }
@@ -668,8 +668,8 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 10px 12px;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--well);
+  color: var(--text-2);
   font-family: var(--font-mono), "SF Mono", Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.55;
@@ -684,8 +684,8 @@
 
 .schedules-log-type {
   flex: 0 0 auto;
-  background: #1e293b;
-  color: #cbd5e1;
+  background: var(--well);
+  color: var(--text-2);
   padding: 1px 6px;
   border-radius: 3px;
   font-size: 10px;
@@ -702,13 +702,13 @@
   word-break: break-word;
 }
 
-.schedules-log-tool_call   { color: #93c5fd; }
-.schedules-log-tool_result { color: #c4b5fd; }
-.schedules-log-message     { color: #e2e8f0; }
-.schedules-log-phase       { color: #fbbf24; }
-.schedules-log-error       { color: #fca5a5; }
-.schedules-log-done        { color: #86efac; }
-.schedules-log-result      { color: #a7f3d0; }
+.schedules-log-tool_call   { color: var(--log-phase); }
+.schedules-log-tool_result { color: var(--aux-violet); }
+.schedules-log-message     { color: var(--text-2); }
+.schedules-log-phase       { color: var(--tone-live); }
+.schedules-log-error       { color: var(--log-error); }
+.schedules-log-done        { color: var(--log-ok); }
+.schedules-log-result      { color: var(--log-ok); }
 
 .schedules-log-empty {
   padding: 28px 12px;
@@ -723,10 +723,10 @@
   gap: 6px;
   margin-top: 10px;
   padding: 8px 12px;
-  background: #cffafe;
-  border: 1px solid #67e8f9;
+  background: var(--aux-teal-soft);
+  border: 1px solid var(--log-knowledge);
   border-radius: 6px;
-  color: #0e7490;
+  color: var(--aux-teal);
   font-size: 12.5px;
 }
 
@@ -734,13 +734,13 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #06b6d4;
-  box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.5);
+  background: var(--aux-teal);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--aux-teal) 50%, transparent);
   animation: schedule-log-pulse 1.4s ease-in-out infinite;
 }
 
 @keyframes schedule-log-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.45); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--aux-teal) 45%, transparent); }
   50%      { box-shadow: 0 0 0 6px rgba(6, 182, 212, 0); }
 }
 
