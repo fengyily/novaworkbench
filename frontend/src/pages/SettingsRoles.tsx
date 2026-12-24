@@ -268,8 +268,7 @@ export default function SettingsRoles() {
             <div className="role-prompt-field">
               <label>{t('settings.roles.promptLabel')}</label>
               <textarea
-                className="form-input role-prompt-input"
-                rows={10}
+                className="form-input form-textarea role-prompt-input"
                 value={d.system_prompt}
                 onChange={e => update(r.id, { system_prompt: e.target.value })}
               />

@@ -163,8 +163,7 @@ export default function ReviewChat({
       <div className="cr-followup-composer">
         <textarea
           ref={boxRef}
-          className="form-input cr-desc"
-          rows={3}
+          className="form-input form-textarea"
           placeholder={t('projects.detail.reviewFollowupPlaceholder')}
           value={question}
           onChange={e => setQuestion(e.target.value)}

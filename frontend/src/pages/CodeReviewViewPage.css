@@ -44,3 +44,19 @@
 .crv-chat-wrap {
   display: contents;
 }
+
+/* ── Follow-up composer ───────────────────────────────────────────────────
+   The follow-up box and its Ask button live in the ReviewChat panel, which
+   is rendered by this page — so the layout rules belong to this stylesheet.
+   (They used to sit in ProjectCodeReview.css and only worked by accident,
+   through the global CSS injection of a page-private stylesheet.) */
+.cr-followup-composer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.cr-followup-composer textarea { flex: 1; }
+
+@media (max-width: 768px) {
+  .cr-followup-composer { flex-direction: column; align-items: stretch; }
+}

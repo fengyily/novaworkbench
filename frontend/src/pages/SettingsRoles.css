@@ -114,13 +114,11 @@
   margin-bottom: 16px;
 }
 
-.role-prompt-input {
-  width: 100%;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
-  line-height: 1.6;
-  resize: vertical;
-  min-height: 160px;
+/* The prompt is source text, so it keeps a mono face. Every metric that
+   would change the control's size (font-size / line-height / height) lives
+   in the shared .form-textarea rule — see ui-audit rule R11. */
+textarea.role-prompt-input {
+  font-family: var(--font-mono);
 }
 
 .role-card-actions {
@@ -159,8 +157,5 @@
   }
   .role-card {
     padding: 16px;
-  }
-  .role-prompt-input {
-    min-height: 140px;
   }
 }
