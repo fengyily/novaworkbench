@@ -41,8 +41,8 @@ theme-dependent renderers (Mermaid) re-render.
 | Surface | `--surface` | `#101A2B` | `#FFFFFF` |
 | Raised / header | `--surface-2` | `#16223A` | `#F8FAFC` |
 | Hairline | `--line` / `--line-strong` | `#22314C` / `#33456A` | `#DDE3ED` / `#C3CCDA` |
-| Text | `--text-1` / `--text-2` / `--text-3` | `#E8EEF7` / `#A3B1C6` / `#7C8CA6` | `#0F1A2C` / `#475569` / `#64748B` |
-| Brand | `--brand` (+ `-hover` `-deep` `-soft` `-on`) | `#4DA3FF` | `#1F6FEB` |
+| Text | `--text-1` / `--text-2` / `--text-3` | `#E8EEF7` / `#A3B1C6` / `#7C8CA6` | `#0F1A2C` / `#475569` / `#5A6B80` |
+| Brand | `--brand` (+ `-hover` `-deep` `-soft` `-on`) | `#4DA3FF` | `#1A5FD0` |
 | Live (amber) | `--tone-live*` | `#F5A524` | `#B45309` |
 | Result | `--tone-ok*` / `--tone-bad*` | `#34D399` / `#F87171` | `#047857` / `#DC2626` |
 | Aux (logs only) | `--aux-violet` / `--aux-teal` | `#A78BFA` / `#2DD4BF` | `#6D28D9` / `#0F766E` |

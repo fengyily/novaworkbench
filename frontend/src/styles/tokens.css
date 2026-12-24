@@ -123,10 +123,14 @@
 
   --text-1: #0F1A2C;
   --text-2: #475569;
-  --text-3: #64748B;
+  /* #64748B was 4.36:1 on --canvas (below AA); #5A6B80 keeps the muted step
+     ≥ 4.5:1 on canvas / surface / surface-2 / hover / well / active. */
+  --text-3: #5A6B80;
 
-  --brand: #1F6FEB;
-  --brand-hover: #1A5FD0;
+  /* #1F6FEB was 4.25:1 on --canvas for link / ghost-button text; #1A5FD0
+     keeps ≥ 5.1:1 on every light surface and 5.85:1 for --brand-on. */
+  --brand: #1A5FD0;
+  --brand-hover: #1651B5;
   --brand-deep: #1A4FBF;
   --brand-soft: #E8F1FF;
   --brand-on: #FFFFFF;
