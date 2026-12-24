@@ -634,6 +634,11 @@ body.no-scroll {
   vertical-align: middle;
   line-height: 1.4;
 }
+/* Legacy per-status palette. These are class-name hooks for badges that do NOT
+   carry a tone class; a chip that also carries `.tone-*` is coloured by the
+   tone contract further down this file (`.status-badge.tone-*`), which wins at
+   equal specificity because it is declared later. Do not move the tone block
+   above this one. */
 /* requirement lifecycle */
 .status-badge.status-draft      { background: var(--hover); color: var(--text-2); }
 .status-badge.status-analyzing  { background: var(--tone-live-soft); color: var(--tone-live-deep); }
@@ -2253,12 +2258,27 @@ body {
   background: transparent;
   border-color: currentColor;
 }
-.tone-neutral { color: var(--tone-neutral-deep); background: var(--tone-neutral-soft); }
-.tone-info    { color: var(--tone-info-deep);    background: var(--tone-info-soft); }
-.tone-live    { color: var(--tone-live-deep);    background: var(--tone-live-soft); }
-.tone-warn    { color: var(--tone-warn-deep);    background: var(--tone-warn-soft); }
-.tone-ok      { color: var(--tone-ok-deep);      background: var(--tone-ok-soft); }
-.tone-bad     { color: var(--tone-bad-deep);     background: var(--tone-bad-soft); }
+/* The `.status-badge.tone-*` half of each selector exists because a chip can
+   carry BOTH the legacy `.status-*` hook and a tone class (utils/statusChips
+   emits e.g. `status-badge status-designing tone-info`). The legacy palette
+   `.status-badge.status-designing` is (0,2,0) and would otherwise always beat
+   a bare `.tone-info` (0,1,0), leaving the tone contract inert. Scoping the
+   tone to `.status-badge` lifts it to the same (0,2,0) — so these rules MUST
+   stay AFTER the `.status-badge.status-*` block (~line 638) in this file:
+   at equal specificity, source order decides. Badges that carry only a
+   `.status-*` class (no tone) keep the legacy palette untouched. */
+.tone-neutral,
+.status-badge.tone-neutral { color: var(--tone-neutral-deep); background: var(--tone-neutral-soft); }
+.tone-info,
+.status-badge.tone-info    { color: var(--tone-info-deep);    background: var(--tone-info-soft); }
+.tone-live,
+.status-badge.tone-live    { color: var(--tone-live-deep);    background: var(--tone-live-soft); }
+.tone-warn,
+.status-badge.tone-warn    { color: var(--tone-warn-deep);    background: var(--tone-warn-soft); }
+.tone-ok,
+.status-badge.tone-ok      { color: var(--tone-ok-deep);      background: var(--tone-ok-soft); }
+.tone-bad,
+.status-badge.tone-bad     { color: var(--tone-bad-deep);     background: var(--tone-bad-soft); }
 .tone-dot {
   width: 6px;
   height: 6px;
