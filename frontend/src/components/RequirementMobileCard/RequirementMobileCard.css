@@ -54,7 +54,7 @@
 .req-card-mobile:active {
   /* Tiny press-down so the user gets tactile feedback on tap. */
   transform: scale(0.985);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--shadow-card);
 }
 
 /* Keyboard focus: the card is a role="button", so it needs its own

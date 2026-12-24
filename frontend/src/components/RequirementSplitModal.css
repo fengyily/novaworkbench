@@ -282,7 +282,7 @@
   margin-bottom: 6px;
   border: 1px solid var(--color-border, var(--line));
   border-radius: var(--radius-sm);
-  background: var(--color-surface-subtle, rgba(148, 163, 184, 0.08));
+  background: var(--hover);
 }
 .req-split-refs-ai-title {
   font-size: 11px;

@@ -1,5 +1,5 @@
 /* Inline "↓ N new messages" pill.
-   Rendered inside the sticky panel bar (.stream-panel-bar) of a dark SSE
+   Rendered inside the sticky panel bar (.stream-panel-bar) of an SSE
    panel, so it is a normal inline pill — NOT absolutely positioned. The old
    `position: absolute; bottom: 16px` version was anchored to the scroll
    *content* box and therefore scrolled away with the log; inside the sticky
@@ -10,9 +10,9 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.92);
+  background: var(--well);
   color: var(--log-phase);
   font-size: 12px;
   font-weight: 500;
@@ -23,12 +23,12 @@
 }
 
 .scroll-to-bottom-button:hover {
-  background: rgba(30, 41, 59, 0.95);
-  border-color: rgba(125, 211, 252, 0.6);
+  background: var(--hover);
+  border-color: color-mix(in srgb, var(--brand) 60%, transparent);
 }
 
 .scroll-to-bottom-button:active {
-  background: rgba(30, 41, 59, 1);
+  background: var(--active);
 }
 
 .scroll-to-bottom-button .stb-icon {

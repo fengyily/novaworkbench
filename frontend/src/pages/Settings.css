@@ -176,7 +176,7 @@
   letter-spacing: 0.02;
 }
 .gpg-badge--pending {
-  background: rgba(100, 116, 139, 0.12);
+  background: color-mix(in srgb, var(--text-3) 12%, transparent);
   color: var(--color-text-muted);
 }
 

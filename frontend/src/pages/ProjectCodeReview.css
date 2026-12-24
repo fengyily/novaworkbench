@@ -127,8 +127,8 @@
   flex-shrink: 0;
 }
 @keyframes cr-pulse {
-  70% { box-shadow: 0 0 0 7px rgba(79, 70, 229, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+  70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 0%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .cr-pulse { animation: none; }
@@ -827,7 +827,7 @@
 .cr-segment.active {
   background: var(--color-surface);
   color: var(--color-primary);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.08));
+  box-shadow: var(--shadow-control);
 }
 .cr-segment:disabled { opacity: .55; cursor: not-allowed; }
 
@@ -917,7 +917,7 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface);
-  box-shadow: var(--shadow-md, 0 6px 18px rgba(15, 23, 42, 0.12));
+  box-shadow: var(--shadow-popover);
 }
 .cr-export-menu button {
   border: none;

@@ -56,7 +56,7 @@
   background: var(--color-surface, var(--surface));
   color: var(--color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-control);
 }
 
 .create-req-form .create-req-kind-tab:disabled {
@@ -183,7 +183,7 @@
   height: 14px;
   border-radius: 50%;
   background: var(--surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  box-shadow: var(--shadow-control);
   transition: transform 160ms ease;
 }
 
@@ -420,7 +420,7 @@
   background: var(--color-surface, var(--surface));
   color: var(--color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-control);
 }
 
 .create-req-form .launch-section__mode:disabled {
@@ -572,7 +572,7 @@
 .create-req-form .launch-stage-chip--design.is-on {
   background: var(--aux-violet-soft);
   color: var(--aux-violet);
-  border-color: rgba(139, 92, 246, 0.5);
+  border-color: color-mix(in srgb, var(--aux-violet) 50%, transparent);
 }
 
 .create-req-form .launch-stage-chip--coding.is-on {
@@ -715,7 +715,7 @@
   background: var(--color-surface, var(--surface));
   color: var(--color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-control);
 }
 
 .create-req-form .launch-segment-tab:disabled {
@@ -785,7 +785,7 @@
    pattern. Design = violet, Coding = cyan, same as the pre-flight
    modal in RequirementDetail.css. */
 .create-req-form .launch-stage-section--design {
-  border-left: 3px solid rgba(139, 92, 246, 0.55);
+  border-left: 3px solid color-mix(in srgb, var(--aux-violet) 55%, transparent);
 }
 
 .create-req-form .launch-stage-section--coding {

@@ -381,7 +381,7 @@ export default function SettingsSkills() {
                             height: 16,
                             borderRadius: '50%',
                             background: 'var(--surface)',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                            boxShadow: 'var(--shadow-control)',
                             transition: 'left 0.2s',
                           }} />
                         </div>

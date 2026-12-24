@@ -739,7 +739,7 @@ body.no-scroll {
        area on notched iPhones clear of the active tab. */
     justify-content: space-around;
     align-items: stretch;
-    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--shadow-card);
   }
   .tab-bar-item {
     flex: 1 1 0;
@@ -859,7 +859,7 @@ body.no-scroll {
     display: flex;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.45);
+    background: var(--overlay);
     z-index: 1000;
     align-items: flex-end;
     justify-content: center;
@@ -871,7 +871,7 @@ body.no-scroll {
     background: var(--color-surface);
     border-radius: 16px 16px 0 0;
     padding: 8px 16px calc(16px + var(--sab));
-    box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.18);
+    box-shadow: var(--shadow-modal);
     overflow-y: auto;
     animation: sheet-slide-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     /* Subtle overscroll so swiping down at the top of the content reveals
@@ -935,7 +935,7 @@ body.no-scroll {
     /* Subtle separator + soft drop shadow so the composer reads as
        "above the page" rather than "part of the chat". */
     border-top: 1px solid var(--color-border);
-    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--shadow-card);
     z-index: 5;
   }
 }
@@ -960,8 +960,8 @@ body.no-scroll {
 }
 @keyframes ai-pulse {
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-live) 40%, transparent); }
-  70%  { box-shadow: 0 0 0 8px rgba(217, 119, 6, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+  70%  { box-shadow: 0 0 0 8px color-mix(in srgb, var(--tone-live) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-live) 0%, transparent); }
 }
 
 /* ── Claude 工作中呼吸提示 ────────────────────────────────────────
@@ -979,7 +979,7 @@ body.no-scroll {
     filter: brightness(1);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(217, 119, 6, 0);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone-live) 0%, transparent);
     transform: scale(1.04);
     filter: brightness(1.08);
   }
@@ -1558,7 +1558,7 @@ pre.test-result-detail {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2009,7 +2009,7 @@ pre.test-result-detail {
 /* Hairline between segments (not the first one) so the group reads as one
    continuous ramp rather than five loose buttons. */
 .effort-bar-segment + .effort-bar-segment {
-  border-left: 1px solid rgba(30, 41, 59, 0.14);
+  border-left: 1px solid var(--line);
 }
 /* The radio input is the accessible control; the visible affordance is
    the segment itself. It stays in the DOM (not display:none) so keyboard
@@ -2047,7 +2047,7 @@ pre.test-result-detail {
 .effort-bar-segment.is-active {
   font-weight: 700;
   transform: translateY(-1px);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+  box-shadow: var(--shadow-control);
 }
 .effort-bar-segment.is-active::after {
   content: '';

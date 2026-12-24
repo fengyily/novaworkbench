@@ -14,7 +14,7 @@
   gap: 8px;
   font-family: var(--font-sans);
   background: var(--panel-surface, var(--well));
-  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  border-bottom: 1px solid var(--line);
 }
 /* The bar spans the panel's full width; the negative margins / inner padding
    that align it with the panel edge are supplied by the host panel
@@ -30,9 +30,9 @@
   align-items: center;
   gap: 5px;
   padding: 3px 10px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.92);
+  background: var(--well);
   color: var(--text-3);
   font-size: 12px;
   font-weight: 500;
@@ -43,13 +43,14 @@
 }
 
 .stream-autoscroll-toggle:hover {
-  border-color: rgba(125, 211, 252, 0.6);
+  border-color: color-mix(in srgb, var(--brand) 60%, transparent);
+  background: var(--hover);
   color: var(--text-2);
 }
 
 .stream-autoscroll-toggle.is-on {
   color: var(--log-phase);
-  border-color: rgba(125, 211, 252, 0.55);
+  border-color: color-mix(in srgb, var(--brand) 55%, transparent);
 }
 
 .stream-autoscroll-toggle .icon-mr {

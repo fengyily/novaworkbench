@@ -41,7 +41,7 @@
 }
 
 .import-design-close:hover:not(:disabled) {
-  background: var(--color-bg-hover, rgba(0, 0, 0, 0.05));
+  background: var(--hover);
   color: var(--color-text, var(--text-1));
 }
 

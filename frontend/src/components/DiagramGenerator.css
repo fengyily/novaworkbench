@@ -8,7 +8,7 @@
   justify-content: center;
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--overlay);
   z-index: 1000;
 }
 
@@ -17,7 +17,7 @@
   max-height: min(90vh, 920px);
   background: var(--bg-primary, var(--surface));
   border-radius: 10px;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  box-shadow: var(--shadow-modal);
   display: flex;
   flex-direction: column;
 }

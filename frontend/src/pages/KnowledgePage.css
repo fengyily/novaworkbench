@@ -185,7 +185,7 @@
 }
 .kb-card-link:last-child { margin-bottom: 0; }
 .kb-card-link:hover .kb-card {
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-popover);
   border-color: var(--color-primary);
 }
 .kb-card-link:focus-visible {

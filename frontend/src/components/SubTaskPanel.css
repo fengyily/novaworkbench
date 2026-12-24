@@ -24,7 +24,7 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -509,7 +509,7 @@
 /* Stopped: user-initiated cancellation. Neutral slate (not the error red
    so it reads as "intentional" rather than "broken"). */
 .sub-card-status-stopped {
-  background: rgba(100, 116, 139, 0.12);
+  background: color-mix(in srgb, var(--text-3) 12%, transparent);
   color: var(--color-text-secondary, var(--text-2));
 }
 
@@ -653,8 +653,8 @@
   color: var(--tone-live-deep);  /* Amber 700 */
 }
 .sub-card-mode-bare {
-  background: rgba(100, 116, 139, 0.10);  /* Slate 50 */
-  border: 1px solid rgba(100, 116, 139, 0.30);
+  background: color-mix(in srgb, var(--text-3) 10%, transparent);  /* Slate 50 */
+  border: 1px solid color-mix(in srgb, var(--text-3) 30%, transparent);
   color: var(--text-2);  /* Slate 600 */
 }
 /* v0.5.x: brief report-mode chip. Slate 100/600 调与 .sub-card-mode-bare
@@ -1425,7 +1425,7 @@
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 80px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--color-surface));
+  background: linear-gradient(to bottom, transparent, var(--color-surface));
   pointer-events: none;
 }
 /* Defensive: keep the fade mask from clipping the last child's text.
@@ -1743,7 +1743,7 @@
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 80px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--color-surface));
+  background: linear-gradient(to bottom, transparent, var(--color-surface));
   pointer-events: none;
 }
 .sub-report-body-wrap.is-collapsed .sub-report-body > :last-child { padding-bottom: 16px; }
@@ -2072,7 +2072,7 @@
 }
 .sub-result.is-status-error .sub-result-eyebrow {
   color: var(--tone-bad-deep);
-  background: rgba(220, 38, 38, 0.08);
+  background: color-mix(in srgb, var(--tone-bad) 8%, transparent);
 }
 .sub-result-eyebrow-icon { font-size: 11px; line-height: 1; }
 
@@ -2521,11 +2521,11 @@
   outline-offset: 1px;
 }
 .sub-review-chip-defect {
-  border-color: rgba(220, 38, 38, 0.35);
+  border-color: color-mix(in srgb, var(--tone-bad) 35%, transparent);
 }
 .sub-review-chip-defect.is-applied {
   border-color: var(--color-error);
-  background: rgba(220, 38, 38, 0.08);
+  background: color-mix(in srgb, var(--tone-bad) 8%, transparent);
 }
 .sub-review-chip-loc {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

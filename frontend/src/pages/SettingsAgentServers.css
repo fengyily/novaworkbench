@@ -29,7 +29,7 @@
   /* Subtle nudge: parchment tone so it reads "informational" rather than
      a screaming alert — the encryption message is preventive guidance,
      not an error condition. */
-  background: rgba(253, 252, 248, 0.85);
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
   border: 1px solid color-mix(in srgb, var(--tone-live) 22%, transparent);
   border-left: 3px solid var(--color-accent-warm, var(--tone-live-deep));
   border-radius: 6px;
@@ -40,7 +40,7 @@
   -webkit-backdrop-filter: blur(6px);
 }
 .settings-section .security-banner code {
-  background: rgba(226, 232, 240, 0.7);
+  background: color-mix(in srgb, var(--line) 70%, transparent);
   padding: 1px 5px;
   border-radius: 3px;
   font-size: 12px;
@@ -54,12 +54,13 @@
 }
 
 .server-card {
-  /* Translucent scrim — the page bg (#F8FAFC) shows through, so cards
-     feel like floating glass tiles instead of a flat settings list.
-     saturate() bumps the colour through the blur so the slate page bg
+  /* Translucent scrim — the page bg shows through, so cards feel like
+     floating glass tiles instead of a flat settings list. The tint is
+     --surface (not a literal white) so the card follows the theme.
+     saturate() bumps the colour through the blur so the page bg
      doesn't turn muddy on Safari. */
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 14px 16px;
   backdrop-filter: blur(10px) saturate(1.2);
@@ -67,9 +68,9 @@
   transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 .server-card:hover {
-  background: rgba(255, 255, 255, 0.78);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--shadow-card);
 }
 
 .server-card-header {
@@ -111,8 +112,8 @@
 }
 @keyframes agent-pulse-ring {
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent); }
-  70%  { box-shadow: 0 0 0 7px rgba(79, 70, 229, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+  70%  { box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 0%, transparent); }
 }
 
 .server-card-meta {
@@ -129,7 +130,7 @@
 .server-card-ssh {
   font-family: var(--font-mono, ui-monospace, 'SF Mono', Consolas, monospace);
   font-size: 12.5px;
-  background: rgba(15, 23, 42, 0.05);
+  background: color-mix(in srgb, var(--text-1) 5%, transparent);
   padding: 2px 8px;
   border-radius: 4px;
   display: inline-flex;
@@ -168,7 +169,7 @@
 
 .server-card-logs {
   margin-top: 12px;
-  border-top: 1px dashed rgba(226, 232, 240, 0.9);
+  border-top: 1px dashed var(--line);
   padding-top: 8px;
 }
 .server-card-logs-header {
@@ -217,7 +218,7 @@
   margin: 0;
   /* Slim scrollbar inside the terminal so long job output still scrolls. */
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+  scrollbar-color: color-mix(in srgb, var(--text-3) 50%, transparent) transparent;
 }
 
 .badge {
@@ -261,8 +262,8 @@
   padding: 36px 16px;
   text-align: center;
   color: var(--color-text-secondary, var(--text-2));
-  background: rgba(253, 252, 248, 0.7);
-  border: 1px dashed rgba(226, 232, 240, 0.9);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  border: 1px dashed var(--line);
   border-radius: 8px;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -335,7 +336,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -352,7 +353,7 @@
   max-width: 480px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+  box-shadow: var(--shadow-modal);
 }
 
 .modal-content h3 {
@@ -474,7 +475,7 @@
    broken. */
 .server-card-inventory {
   margin-top: 10px;
-  border-top: 1px dashed rgba(226, 232, 240, 0.7);
+  border-top: 1px dashed var(--line);
   padding-top: 8px;
 }
 .server-card-inventory--empty {
@@ -509,8 +510,8 @@
   gap: 12px;
 }
 .inv-section {
-  background: rgba(248, 250, 252, 0.6);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 8px 10px;
 }

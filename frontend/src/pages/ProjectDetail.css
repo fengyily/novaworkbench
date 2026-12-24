@@ -1011,7 +1011,7 @@
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-primary);
   border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-card);
 }
 .create-req-form-header {
   display: flex;
@@ -1070,7 +1070,7 @@
 .kb-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--overlay);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -1083,7 +1083,7 @@
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-modal);
 }
 .kb-modal-body { padding: 18px; }
 

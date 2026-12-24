@@ -32,8 +32,8 @@
 
 .dev-source-badge.is-local {
   /* Slate — neutral, deliberately quieter than the agent variant. */
-  background: rgba(100, 116, 139, 0.08);
-  border-color: rgba(100, 116, 139, 0.22);
+  background: color-mix(in srgb, var(--text-3) 8%, transparent);
+  border-color: color-mix(in srgb, var(--text-3) 22%, transparent);
   color: var(--text-2);
 }
 

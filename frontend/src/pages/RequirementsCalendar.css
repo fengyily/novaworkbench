@@ -103,7 +103,7 @@
   min-height: var(--cal-month-row-h);
 }
 .cal-month-cell:last-child { border-right: 0; }
-.cal-month-cell.is-other-month { background: rgba(248, 250, 252, 0.6); }
+.cal-month-cell.is-other-month { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
 .cal-month-cell.is-today {
   background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 6%, transparent), transparent 30%);
 }
@@ -197,7 +197,7 @@
 /* 状态色相 — 与 index.css .status-badge 同源 */
 .cal-bar.status-draft      { border-left-color: var(--color-text-muted);    background: var(--color-hover); }
 .cal-bar.status-analyzing  { border-left-color: var(--color-warning);       background: var(--color-warning-soft); }
-.cal-bar.status-designing  { border-left-color: var(--aux-violet);                     background: rgba(139, 92, 246, 0.12); }
+.cal-bar.status-designing  { border-left-color: var(--aux-violet);                     background: color-mix(in srgb, var(--aux-violet) 12%, transparent); }
 .cal-bar.status-designed   { border-left-color: var(--color-primary);       background: var(--color-active); }
 .cal-bar.status-developing { border-left-color: var(--color-success);       background: var(--color-success-soft); }
 .cal-bar.status-done       { border-left-color: var(--color-success);       background: color-mix(in srgb, var(--tone-ok) 18%, transparent); color: var(--color-text-secondary); }
@@ -318,7 +318,7 @@
 }
 .cal-day-bar:active { cursor: grabbing; }
 .cal-day-bar.status-analyzing  { border-left-color: var(--color-warning); background: var(--color-warning-soft); }
-.cal-day-bar.status-designing  { border-left-color: var(--aux-violet); background: rgba(139, 92, 246, 0.12); }
+.cal-day-bar.status-designing  { border-left-color: var(--aux-violet); background: color-mix(in srgb, var(--aux-violet) 12%, transparent); }
 .cal-day-bar.status-designed   { border-left-color: var(--color-primary); background: var(--color-active); }
 .cal-day-bar.status-developing { border-left-color: var(--color-success); background: var(--color-success-soft); }
 .cal-day-bar.status-done       { border-left-color: var(--color-success); background: color-mix(in srgb, var(--tone-ok) 18%, transparent); color: var(--color-text-secondary); }
@@ -434,8 +434,9 @@
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(30, 41, 59, 0.92);
+  background: var(--surface-2);
   color: var(--text-1);
+  border: 1px solid var(--line-strong);
   padding: 8px 14px;
   border-radius: var(--radius-md);
   font-size: 13px;

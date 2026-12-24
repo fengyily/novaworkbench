@@ -45,7 +45,7 @@
   border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
   background: var(--color-surface, var(--surface));
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-popover);
 }
 
 .req-ref-candidate {

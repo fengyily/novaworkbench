@@ -11,6 +11,16 @@
    Legacy token names (--color-primary, --color-border, …) are kept as
    aliases of the semantic layer so the ~2.7k existing var() call sites
    theme correctly without being rewritten.
+
+   Two deliberate exceptions to "every colour follows the theme":
+
+   1. Third-party platform brand marks — `.token-row-rail--github /
+      --gitlab / --gitea / --bitbucket` in pages/Settings.css. They are
+      vendor identity colours, not part of this palette, and theming them
+      would misrepresent the platform. They are the only colour literals
+      still allowed outside this file.
+   2. The `--media-*` scrim tokens below, which are theme-independent on
+      purpose (see their comment).
    ──────────────────────────────────────────────────────────────────────── */
 
 :root,
@@ -95,6 +105,7 @@
 
   /* ── Shadows (dark uses lines + surface steps, not shadows) ───────── */
   --shadow-card: none;
+  --shadow-control: 0 1px 3px rgba(0, 0, 0, 0.45);
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.55);
   --overlay: rgba(4, 8, 16, 0.66);
@@ -164,6 +175,7 @@
   --diff-del-text: #991B1B;
 
   --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --shadow-control: 0 1px 3px rgba(15, 23, 42, 0.16);
   --shadow-popover: 0 4px 12px rgba(15, 23, 42, 0.10);
   --shadow-modal: 0 8px 32px rgba(15, 23, 42, 0.18);
   --overlay: rgba(15, 23, 42, 0.45);
@@ -179,6 +191,17 @@
 
 /* ── Scale (theme independent) ────────────────────────────────────────── */
 :root {
+  /* ── Media scrim (theme independent on purpose) ───────────────────────
+     Controls that float on top of an image / diagram / zoomed figure. The
+     backdrop there is the media itself, not a surface, so these stay dark
+     in BOTH themes — a light scrim would wash the picture out and dark
+     text on a photo is unreadable. Use --media-on for anything drawn on
+     top of a scrim, never --text-1. */
+  --media-scrim: rgba(15, 23, 42, 0.78);
+  --media-scrim-strong: rgba(15, 23, 42, 0.92);
+  --media-on: #FFFFFF;
+  --media-hairline: rgba(255, 255, 255, 0.2);
+
   /* Typography — 8 steps, 3 weights. */
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
