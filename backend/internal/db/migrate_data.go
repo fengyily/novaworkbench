@@ -87,6 +87,11 @@ var copyOrder = []string{
 	"sub_task_thinking",
 	"sub_task_plans",
 	"scheduled_tasks",
+	// IM channels (Slack / 飞书). Parents before children: the channel owns
+	// its bindings, a binding owns its inbound messages.
+	"im_channels",
+	"im_bindings",
+	"im_messages",
 }
 
 // Migrate copies all data from src into dst (which must already be migrated —

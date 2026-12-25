@@ -569,6 +569,25 @@ func main() {
 	go implQueue.Start()
 	defer implQueue.Stop()
 
+	// IM channels (Slack / 飞书): pull-based inbound messages → triage →
+	// requirement + optional dispatch → thread replies. The service reuses the
+	// SAME wizard dispatch entry the issue-monitor uses, so a chat-created
+	// requirement behaves exactly like a hand-created one.
+	channelSvc := service.NewChannelService(database).
+		SetLaunchFn(func(ctx context.Context, requirementID string, spec model.LaunchSpec) (string, string, string, string) {
+			return wizardH.RunLaunchForMonitor(ctx, requirementID, spec, schedSvc)
+		}).
+		SetAnalyzer(llmGateway).
+		SetUsageRecorder(usageSvc.Record)
+	channelSem := make(chan struct{}, scheduler.ChannelConcurrency())
+	channelQueue := scheduler.NewChannelQueue(database, channelSvc, channelSem)
+	if err := channelQueue.Recover(); err != nil {
+		log.Printf("[main] im-channel queue recover: %v", err)
+	}
+	go channelQueue.Start()
+	defer channelQueue.Stop()
+	channelH := handler.NewChannelHandler(channelSvc, channelQueue)
+
 	runnerH := handler.NewRunnerHandler(projectSvc, sharedJobs, database)
 	reviewH := handler.NewReviewHandler(projectSvc, platformSvc, roleSvc, llmGateway, sharedJobs, jobLogSvc, claudeCfgSvc, usageSvc)
 	// Branch-Review extras, injected post-construction so the legacy
@@ -697,6 +716,27 @@ func main() {
 	mux.HandleFunc("DELETE /api/projects/{id}/issue-monitor", issueMonH.Delete)
 	mux.HandleFunc("POST /api/projects/{id}/issue-monitor/test", issueMonH.Test)
 	mux.HandleFunc("GET /api/issue-monitors/active", issueMonH.ListActive)
+
+	// IM 频道（设置 → IM 频道）。All routes require setting.channels, which
+	// only the admin role holds by default: a binding can create requirements
+	// and dispatch coding runs from untrusted chat messages.
+	chGuard := middleware.RequirePermission(aclSvc, "setting.channels")
+	chHandle := func(fn http.HandlerFunc) http.HandlerFunc {
+		return chGuard(fn).ServeHTTP
+	}
+	mux.HandleFunc("GET /api/settings/channels", chHandle(channelH.List))
+	mux.HandleFunc("POST /api/settings/channels", chHandle(channelH.Create))
+	mux.HandleFunc("GET /api/settings/channels/{id}", chHandle(channelH.Get))
+	mux.HandleFunc("PUT /api/settings/channels/{id}", chHandle(channelH.Update))
+	mux.HandleFunc("DELETE /api/settings/channels/{id}", chHandle(channelH.Delete))
+	mux.HandleFunc("POST /api/settings/channels/{id}/verify", chHandle(channelH.Verify))
+	mux.HandleFunc("GET /api/settings/channels/{id}/chats", chHandle(channelH.Chats))
+	mux.HandleFunc("GET /api/settings/channels/{id}/bindings", chHandle(channelH.ListBindings))
+	mux.HandleFunc("POST /api/settings/channels/{id}/bindings", chHandle(channelH.CreateBinding))
+	mux.HandleFunc("PUT /api/settings/channels/{id}/bindings/{bid}", chHandle(channelH.UpdateBinding))
+	mux.HandleFunc("DELETE /api/settings/channels/{id}/bindings/{bid}", chHandle(channelH.DeleteBinding))
+	mux.HandleFunc("POST /api/settings/channels/{id}/bindings/{bid}/test", chHandle(channelH.TestBinding))
+	mux.HandleFunc("GET /api/settings/channels/{id}/messages", chHandle(channelH.Messages))
 
 	// Project-level CLAUDE.md — the managed project asset that is injected
 	// into the analysis / design / coding / sub-task stages. Six routes:

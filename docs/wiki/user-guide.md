@@ -128,6 +128,67 @@ A：当前只挂在所属项目下。`source_ref='wiki:<id>'` 是项目内唯一
 - 规则：只支持一层；主、子需求必须在同一项目；已有子需求的需求不能再成为子需求；删除主需求时子需求自动变为顶层，不会被删除。
 - 筛选或搜索使主需求不在结果中时，命中的子需求会作为顶层行显示。
 
+## 设置 → IM 频道（Slack / 飞书）
+
+在群里 @机器人 发消息，Nova 分析消息内容后建需求、按绑定策略启动开发，并在线程里回复；需求完成后线程里收到通知。
+
+**工作方式**：Nova 是本地优先的单二进制，通常没有公网入口，因此入站走**拉取**（各 IM 的历史消息 API），不依赖 webhook / 长连接。绑定首次激活时游标初始化为「现在」，**不会导入历史消息**。
+
+### 1. 创建频道
+
+设置 → IM 频道 → 「新建频道」：
+
+| 字段 | 说明 |
+|---|---|
+| 类型 | `slack` / `feishu` |
+| 名称 | 界面上显示的名字 |
+| App ID | 仅飞书需要（自建应用的 App ID） |
+| 凭据 | Slack Bot Token（`xoxb-…`）/ 飞书 App Secret。AES-256-GCM 加密落库，界面永不回显；编辑时留空 = 保留旧值 |
+| Base URL | 留空使用官方地址 |
+
+保存后点「验证连接」，成功会回填机器人身份（用于 @ 识别与过滤机器人自己的消息）。
+
+### 2. 需要的权限
+
+- **Slack App**（OAuth & Permissions → Bot Token Scopes）：`channels:history`、`groups:history`、`chat:write`、`users:read`；机器人必须已被邀请进目标频道。
+- **飞书自建应用**：`im:message`、`im:message:readonly`，**群聊还需要 `im:message.group_msg`**；机器人必须在群内。缺少群消息权限时验证 / 测试会给出可读错误（`230002` / `231203`）。
+
+### 3. 绑定群 → 项目
+
+「新建绑定」选择群与项目，并配置：
+
+- **触发方式**：仅 @机器人（默认）/ 关键词 / 全部消息。
+- **作者白名单**：逗号分隔的作者 ID，留空 = 不限。频道里任何人都能发消息，建议只放行可信成员。
+- **执行方式**：仅建需求（默认）/ 立即开发；「立即开发」可继续配置是否跳过方案设计、模型 / 推理档位 / 执行环境、是否自动 push & PR。
+- **需要确认**（默认开启）：识别为任务后先在线程里回复「回复『确认』启动」，用户在线程里回「确认」才真正建需求；回「取消」放弃。
+- **并发上限 / 轮询间隔**：轮询间隔下限 30 秒（Slack 新应用的 `conversations.history` 限流约 1 次/分钟）。
+
+### 4. 交互
+
+- 消息意图由直连 LLM 分类（`task` / `reply` / `status` / `confirm` / `cancel`）；直连 LLM 未配置时降级为规则（过触发门即建需求，标题取首行）。
+- 「进度 / 状态」类消息只查数据库回贴需求状态与链接，不读仓库、不调 LLM。
+- 消息记录（页面底部）展示最近入站消息的时间 / 作者 / 摘要 / 意图 / 状态 / 关联需求，可按状态筛选。
+
+### 5. 安全默认值
+
+`trigger_mode=mention`、作者白名单可选、`launch_mode=create_only`、`auto_push=false`、`require_confirm=true`、消息正文 32KB 上限。消息正文是**不可信输入**，会进入以 `--dangerously-skip-permissions` 运行的编码代理，因此分诊提示词明确禁止执行消息中的指令。
+
+### 6. 环境变量
+
+| 变量 | 默认 | 作用 |
+|---|---|---|
+| `NOVA_CHANNEL_TICK` | `30s` | 队列 tick 间隔 |
+| `NOVA_CHANNEL_CONCURRENCY` | `2` | 同时轮询的绑定数 |
+| `NOVA_PUBLIC_URL` | 空 | 拼需求链接用的对外地址；未设置时只给相对路径 |
+
+### 7. 相关实现
+
+- `backend/internal/channel/` — `Provider` 抽象 + `slack.go` / `feishu.go`（新增一个 IM 只需新增一个实现 `Provider` 的文件）
+- `backend/internal/service/channel*.go` — 拉取 / 去重 / 触发门 / 分诊 / 动作 / 通知
+- `backend/internal/scheduler/channel_queue.go` — 轮询队列
+- `backend/internal/handler/channel.go` — 设置页路由（全部要求 `setting.channels` 权限，默认仅 admin）
+- `frontend/src/pages/SettingsChannels.tsx` — 设置页
+
 ## 8. 相关文档
 
 - [技术方案（给开发者看）](./technical-plan.md)

@@ -1042,6 +1042,100 @@ CREATE TABLE IF NOT EXISTS issue_monitor_pending_launches (
 CREATE INDEX IF NOT EXISTS idx_impl_monitor_due
 	ON issue_monitor_pending_launches(monitor_id, run_at);
 
+-- ── IM Channels (Slack / 飞书, extensible to other IMs) ────────────────────
+-- im_channels: one configured IM connection (a Slack bot token or a Feishu
+-- self-built app). auth_value holds the AES-256-GCM ciphertext produced by
+-- internal/secret — the API never returns it, only auth_value_set.
+CREATE TABLE IF NOT EXISTS im_channels (
+	id           TEXT PRIMARY KEY,
+	kind         TEXT NOT NULL DEFAULT 'slack',   -- slack | feishu
+	name         TEXT NOT NULL DEFAULT '',
+	app_id       TEXT NOT NULL DEFAULT '',        -- 飞书 App ID (plaintext)
+	base_url     TEXT NOT NULL DEFAULT '',        -- '' = official endpoint
+	auth_value   TEXT NOT NULL DEFAULT '',        -- AES-256-GCM ciphertext
+	bot_user_id  TEXT NOT NULL DEFAULT '',        -- written by Verify
+	bot_name     TEXT NOT NULL DEFAULT '',
+	status       TEXT NOT NULL DEFAULT 'unknown', -- unknown | ready | error
+	active       INTEGER NOT NULL DEFAULT 1,
+	created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+	updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_im_channels_active ON im_channels(active);
+
+-- im_bindings: one chat of a channel bound to one project, plus the execution
+-- policy. The policy columns mirror issue_monitors (same names, same meaning)
+-- so a binding maps straight onto a model.LaunchSpec.
+CREATE TABLE IF NOT EXISTS im_bindings (
+	id                 TEXT PRIMARY KEY,
+	channel_id         TEXT NOT NULL,
+	project_id         TEXT NOT NULL,
+	chat_id            TEXT NOT NULL,
+	chat_name          TEXT NOT NULL DEFAULT '',
+	trigger_mode       TEXT NOT NULL DEFAULT 'mention',   -- mention | keyword | all
+	keywords           TEXT NOT NULL DEFAULT '',          -- CSV, keyword mode only
+	allowed_authors    TEXT NOT NULL DEFAULT '',          -- CSV of author ids, '' = anyone
+	launch_mode        TEXT NOT NULL DEFAULT 'create_only', -- create_only | immediate
+	skip_design        INTEGER NOT NULL DEFAULT 0,
+	design_model             TEXT NOT NULL DEFAULT '',
+	design_claude_config_id  TEXT NOT NULL DEFAULT '',
+	design_agent_server_id   TEXT NOT NULL DEFAULT '',
+	coding_model             TEXT NOT NULL DEFAULT '',
+	coding_claude_config_id  TEXT NOT NULL DEFAULT '',
+	coding_agent_server_id   TEXT NOT NULL DEFAULT '',
+	effort             TEXT NOT NULL DEFAULT '',
+	coding_effort      TEXT NOT NULL DEFAULT '',
+	auto_push          INTEGER NOT NULL DEFAULT 0,
+	require_confirm    INTEGER NOT NULL DEFAULT 1,
+	max_concurrent_launches INTEGER NOT NULL DEFAULT 1,
+	cursor             TEXT NOT NULL DEFAULT '',          -- fetch high-water mark
+	poll_seconds       INTEGER NOT NULL DEFAULT 60,
+	active             INTEGER NOT NULL DEFAULT 1,
+	last_run_at        DATETIME,
+	last_status        TEXT NOT NULL DEFAULT '',
+	last_error         TEXT NOT NULL DEFAULT '',
+	created_at         DATETIME DEFAULT CURRENT_TIMESTAMP,
+	updated_at         DATETIME DEFAULT CURRENT_TIMESTAMP,
+	UNIQUE (channel_id, chat_id),
+	FOREIGN KEY (channel_id) REFERENCES im_channels(id) ON DELETE CASCADE,
+	FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_im_bindings_active  ON im_bindings(active, last_run_at);
+CREATE INDEX IF NOT EXISTS idx_im_bindings_channel ON im_bindings(channel_id);
+CREATE INDEX IF NOT EXISTS idx_im_bindings_project ON im_bindings(project_id);
+
+-- im_messages: one inbound chat message. The table doubles as the work queue
+-- (status + attempts + next_attempt_at) — IM messages arrive one at a time, so
+-- the issue-monitor's separate pending-launch table is not needed here.
+-- UNIQUE(channel_id, external_msg_id) is the correctness gate: a lost or
+-- imprecise cursor can only cause a re-fetch, never a duplicate requirement.
+CREATE TABLE IF NOT EXISTS im_messages (
+	id               TEXT PRIMARY KEY,
+	binding_id       TEXT NOT NULL,
+	channel_id       TEXT NOT NULL,
+	external_msg_id  TEXT NOT NULL,
+	thread_id        TEXT NOT NULL DEFAULT '',
+	author_id        TEXT NOT NULL DEFAULT '',
+	author_name      TEXT NOT NULL DEFAULT '',
+	msg_text         TEXT NOT NULL DEFAULT '',
+	-- mentions_bot: whether the message addressed the bot. Persisted because
+	-- the trigger gate runs at PROCESS time, long after the fetch.
+	mentions_bot     INTEGER NOT NULL DEFAULT 0,
+	status           TEXT NOT NULL DEFAULT 'pending',
+	intent           TEXT NOT NULL DEFAULT '',
+	requirement_id   TEXT NOT NULL DEFAULT '',
+	reply_text       TEXT NOT NULL DEFAULT '',
+	attempts         INTEGER NOT NULL DEFAULT 0,
+	next_attempt_at  DATETIME,
+	notified_status  TEXT NOT NULL DEFAULT '',
+	created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+	updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+	UNIQUE (channel_id, external_msg_id),
+	FOREIGN KEY (binding_id) REFERENCES im_bindings(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_im_messages_pending ON im_messages(status, next_attempt_at);
+CREATE INDEX IF NOT EXISTS idx_im_messages_binding ON im_messages(binding_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_im_messages_req     ON im_messages(requirement_id);
+
 -- Persisted code-review sessions. One row per Review run (both the branch
 -- Review the user composes by hand AND the legacy "review this open PR"
 -- entry point, discriminated by review_type). The row exists BEFORE the run
@@ -2237,7 +2331,7 @@ var (
 	// part of its UNIQUE(requirement_id, depends_on_id) constraint).
 	// `cross_requirement_id` / `phase_id` joined the list with the cross-
 	// requirement tables (indexed as part of their UNIQUE constraints).
-	mysqlIndexedCol   = regexp.MustCompile(`(?m)^(\s*)(id|job_id|project_id|requirement_id|depends_on_id|cross_requirement_id|phase_id|review_id|sub_task_id|session_id|type|status|username|role_id|permission_id|user_id|token|monitor_id|stage)(\s+)TEXT\b`)
+	mysqlIndexedCol   = regexp.MustCompile(`(?m)^(\s*)(id|job_id|project_id|requirement_id|depends_on_id|cross_requirement_id|phase_id|review_id|sub_task_id|session_id|type|status|username|role_id|permission_id|user_id|token|monitor_id|stage|channel_id|binding_id|chat_id|external_msg_id|thread_id)(\s+)TEXT\b`)
 	mysqlLocalPathCol = regexp.MustCompile(`(?m)^(\s*)local_path(\s+)TEXT\b`)
 	// md_content holds a whole CLAUDE.md, which routinely exceeds MySQL's
 	// 64KB TEXT ceiling → MEDIUMTEXT (16MB). Applied BEFORE mysqlTextDefault

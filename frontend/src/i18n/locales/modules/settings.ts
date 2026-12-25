@@ -18,6 +18,7 @@ export const settings = {
     database: '数据库',
     preflight: '环境依赖',
     gitSync: 'Git 同步',
+    channels: 'IM 频道',
   },
   // agentServers: the Agent Server settings sub-page (the form modal +
   // the per-server card with check / install / edit / delete actions).

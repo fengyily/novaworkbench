@@ -20,6 +20,7 @@ import components from './modules/components.en';
 import { claudeDoc } from './modules/claudeDoc.en';
 import { crossRequirements } from './modules/crossRequirements.en';
 import jobs from './modules/jobs.en';
+import channels from './modules/channels.en';
 
 const enUS = {
   common,
@@ -41,6 +42,7 @@ const enUS = {
   claudeDoc,
   crossRequirements,
   jobs,
+  channels,
 
   components,
 };
