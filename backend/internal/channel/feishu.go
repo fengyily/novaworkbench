@@ -272,6 +272,56 @@ func (p *feishuProvider) ListChats(ctx context.Context, cfg Config) ([]Chat, err
 	return out, nil
 }
 
+// feishuUserRef is a user identifier in an im/v1/messages entry. The API is
+// not consistent about the shape: sender.sender_id is an object
+// ({"open_id":..,"user_id":..,"union_id":..}) while mentions[].id is a BARE
+// STRING (the mentioned user's open_id). Decoding either into a fixed struct
+// makes a whole page fail to decode, so this type accepts both.
+//
+// It never returns an error: a user id is decoration (mention detection and
+// author attribution), and one odd entry must not lose the entire page. An
+// unexpected shape decodes to the zero value instead.
+type feishuUserRef struct {
+	OpenID string `json:"open_id"`
+	UserID string `json:"user_id"`
+}
+
+func (u *feishuUserRef) UnmarshalJSON(b []byte) error {
+	trimmed := bytes.TrimSpace(b)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil
+	}
+	if trimmed[0] == '"' {
+		// Bare string form — documented for mentions[].id (an open_id).
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return nil
+		}
+		u.OpenID = s
+		return nil
+	}
+	if trimmed[0] == '{' {
+		var obj struct {
+			OpenID string `json:"open_id"`
+			UserID string `json:"user_id"`
+		}
+		if err := json.Unmarshal(trimmed, &obj); err != nil {
+			return nil
+		}
+		u.OpenID = obj.OpenID
+		u.UserID = obj.UserID
+	}
+	return nil
+}
+
+// ID returns the best available identifier, preferring open_id.
+func (u feishuUserRef) ID() string {
+	if u.OpenID != "" {
+		return u.OpenID
+	}
+	return u.UserID
+}
+
 // feishuMessage mirrors one entry of im/v1/messages.
 type feishuMessage struct {
 	MessageID  string `json:"message_id"`
@@ -281,19 +331,14 @@ type feishuMessage struct {
 	MsgType    string `json:"msg_type"`
 	Content    string `json:"content"`
 	Sender     struct {
-		SenderType string `json:"sender_type"`
-		SenderID   struct {
-			OpenID string `json:"open_id"`
-			UserID string `json:"user_id"`
-		} `json:"sender_id"`
-		SenderName string `json:"sender_name"`
+		SenderType string        `json:"sender_type"`
+		SenderID   feishuUserRef `json:"sender_id"`
+		SenderName string        `json:"sender_name"`
 	} `json:"sender"`
 	Mentions []struct {
-		Key string `json:"key"`
-		ID  struct {
-			OpenID string `json:"open_id"`
-		} `json:"id"`
-		Name string `json:"name"`
+		Key  string        `json:"key"`
+		ID   feishuUserRef `json:"id"`
+		Name string        `json:"name"`
 	} `json:"mentions"`
 }
 
@@ -334,17 +379,16 @@ func (p *feishuProvider) FetchMessages(ctx context.Context, cfg Config, chatID, 
 			text := ParseFeishuContent(m.MsgType, m.Content)
 			openIDs := make([]string, 0, len(m.Mentions))
 			for _, mm := range m.Mentions {
-				openIDs = append(openIDs, mm.ID.OpenID)
+				if id := mm.ID.ID(); id != "" {
+					openIDs = append(openIDs, id)
+				}
 			}
 			threadID := m.RootID
 			if threadID == "" {
 				threadID = m.MessageID
 			}
 			raw, _ := json.Marshal(m)
-			authorID := m.Sender.SenderID.OpenID
-			if authorID == "" {
-				authorID = m.Sender.SenderID.UserID
-			}
+			authorID := m.Sender.SenderID.ID()
 			out = append(out, Message{
 				ID:          m.MessageID,
 				ThreadID:    threadID,

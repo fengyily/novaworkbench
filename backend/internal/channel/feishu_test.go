@@ -150,6 +150,114 @@ func TestFeishuFetchMessagesPaginates(t *testing.T) {
 	}
 }
 
+// The live im/v1/messages payload carries mentions[].id as a BARE STRING
+// (the mentioned user's open_id), not an object. A strict struct made the
+// whole page fail to decode ("cannot unmarshal string into ... id"), so both
+// shapes must decode and both must detect the bot mention.
+func TestFeishuFetchMessagesMentionIDShapes(t *testing.T) {
+	cfg, closeFn := feishuTestConfig(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/auth/v3/tenant_access_token/internal":
+			json.NewEncoder(w).Encode(map[string]any{"code": 0, "tenant_access_token": "t-1", "expire": 7200})
+		case "/im/v1/messages":
+			writeFeishuData(w, map[string]any{
+				"items": []map[string]any{
+					{
+						// Real-world shape: id is a string, sender_id is an object.
+						"message_id": "om_str", "create_time": "1700000001000", "msg_type": "text",
+						"content": `{"text":"@_user_1 修登录页"}`,
+						"sender": map[string]any{
+							"sender_type": "user",
+							"sender_id":   map[string]any{"open_id": "ou_u1", "user_id": "u1"},
+						},
+						"mentions": []map[string]any{
+							{"key": "@_user_1", "id": "ou_bot", "name": "NovaBot", "tenant_key": "tk"},
+						},
+					},
+					{
+						// Mixed: string mention id that is NOT the bot, plus an
+						// object-shaped sender_id fallback (user_id only).
+						"message_id": "om_other", "create_time": "1700000002000", "msg_type": "text",
+						"content": `{"text":"@_user_2 你好"}`,
+						"sender": map[string]any{
+							"sender_type": "user",
+							"sender_id":   map[string]any{"user_id": "u2"},
+						},
+						"mentions": []map[string]any{
+							{"key": "@_user_2", "id": "ou_u2", "name": "Someone"},
+							{"key": "@_user_3", "id": map[string]any{"open_id": "ou_u3"}, "name": "Other"},
+						},
+					},
+					{
+						// An unexpected mention shape must not sink the page.
+						"message_id": "om_weird", "create_time": "1700000003000", "msg_type": "text",
+						"content": `{"text":"无提及"}`,
+						"sender":  map[string]any{"sender_type": "user", "sender_id": "ou_u3"},
+						"mentions": []map[string]any{
+							{"key": "@_user_4", "id": 12345, "name": "Number"},
+							{"key": "@_user_5", "id": nil, "name": "Null"},
+						},
+					},
+				},
+				"has_more": false,
+			})
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+	})
+	defer closeFn()
+
+	res, err := (&feishuProvider{}).FetchMessages(context.Background(), cfg, "oc_1", "")
+	if err != nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	if len(res.Messages) != 3 {
+		t.Fatalf("messages = %d (%+v), want 3", len(res.Messages), res.Messages)
+	}
+	if !res.Messages[0].MentionsBot {
+		t.Fatalf("string mention id did not detect the bot: %+v", res.Messages[0])
+	}
+	if res.Messages[0].AuthorID != "ou_u1" {
+		t.Fatalf("author id = %q, want ou_u1", res.Messages[0].AuthorID)
+	}
+	if res.Messages[1].MentionsBot {
+		t.Fatalf("non-bot mention flagged as bot: %+v", res.Messages[1])
+	}
+	if res.Messages[1].AuthorID != "u2" {
+		t.Fatalf("author id fallback = %q, want u2", res.Messages[1].AuthorID)
+	}
+	if res.Messages[2].MentionsBot || res.Messages[2].AuthorID != "ou_u3" {
+		t.Fatalf("unexpected decode for odd shapes: %+v", res.Messages[2])
+	}
+}
+
+func TestFeishuUserRefUnmarshal(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want feishuUserRef
+		id   string
+	}{
+		{`"ou_1"`, feishuUserRef{OpenID: "ou_1"}, "ou_1"},
+		{`{"open_id":"ou_2","user_id":"u2","union_id":"on_2"}`, feishuUserRef{OpenID: "ou_2", UserID: "u2"}, "ou_2"},
+		{`{"user_id":"u3"}`, feishuUserRef{UserID: "u3"}, "u3"},
+		{`{}`, feishuUserRef{}, ""},
+		{`null`, feishuUserRef{}, ""},
+		{`""`, feishuUserRef{}, ""},
+		{`123`, feishuUserRef{}, ""},
+		{`["ou_x"]`, feishuUserRef{}, ""},
+		{`  "ou_4"  `, feishuUserRef{OpenID: "ou_4"}, "ou_4"},
+	}
+	for _, tc := range cases {
+		var got feishuUserRef
+		if err := json.Unmarshal([]byte(tc.raw), &got); err != nil {
+			t.Fatalf("unmarshal %s: %v", tc.raw, err)
+		}
+		if got != tc.want || got.ID() != tc.id {
+			t.Fatalf("unmarshal %s = %+v (id %q), want %+v (id %q)", tc.raw, got, got.ID(), tc.want, tc.id)
+		}
+	}
+}
+
 // Missing group-message permission is the most common setup mistake; the
 // error must say so instead of surfacing a bare code.
 func TestFeishuGroupPermissionError(t *testing.T) {
