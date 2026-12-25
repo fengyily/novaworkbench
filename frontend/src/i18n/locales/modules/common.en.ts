@@ -1,6 +1,9 @@
 // common (en-US) — must mirror modules/common.ts key-for-key; enforced by
 // assertSameKeys at init in dev.
 export const common = {
+  live: {
+    label: 'LIVE',
+  },
   actions: {
     save: 'Save',
     saving: 'Saving…',

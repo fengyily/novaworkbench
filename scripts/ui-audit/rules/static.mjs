@@ -23,22 +23,27 @@ const CSS_FILES = walk(FRONTEND_SRC, [], (p) => p.endsWith('.css'));
 const TSX_FILES = walk(FRONTEND_SRC, [], (p) => p.endsWith('.tsx') || p.endsWith('.ts'));
 
 const INDEX_CSS = path.join(FRONTEND_SRC, 'index.css');
+// Tokens live in their own stylesheet (styles/tokens.css, imported first by
+// index.css) so the palette has a single home; the audit has to read both.
+const TOKENS_CSS = path.join(FRONTEND_SRC, 'styles', 'tokens.css');
 
 /* ─────────────────────────── design tokens ─────────────────────────── */
 
 /** Color-valued custom properties declared in the global stylesheet. */
 function readGlobalTokens() {
-  const text = fs.readFileSync(INDEX_CSS, 'utf8');
   const tokens = new Map(); // normalized value -> { names[], raw }
-  const re = /(--[\w-]+)\s*:\s*([^;]+);/g;
-  let m;
-  while ((m = re.exec(text))) {
-    const name = m[1];
-    const raw = m[2].trim();
-    for (const lit of findColorLiterals(raw)) {
-      const key = lit.normalized;
-      if (!tokens.has(key)) tokens.set(key, { names: [], raw: lit.raw, file: rel(INDEX_CSS), line: lineOf(text, m.index) });
-      tokens.get(key).names.push(name);
+  for (const file of [TOKENS_CSS, INDEX_CSS]) {
+    const text = fs.readFileSync(file, 'utf8');
+    const re = /(--[\w-]+)\s*:\s*([^;]+);/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const name = m[1];
+      const raw = m[2].trim();
+      for (const lit of findColorLiterals(raw)) {
+        const key = lit.normalized;
+        if (!tokens.has(key)) tokens.set(key, { names: [], raw: lit.raw, file: rel(file), line: lineOf(text, m.index) });
+        tokens.get(key).names.push(name);
+      }
     }
   }
   return tokens;

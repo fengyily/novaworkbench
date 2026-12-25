@@ -65,25 +65,24 @@ export interface StatusChip {
   labelKey: string;
 }
 
-// toneClass reuses the existing .status-badge.status-* palette in
-// index.css (lines ~482-488). Reusing instead of inventing new classes
-// keeps the chip visually consistent with the legacy single-badge look:
-//   skipDesign     → status-draft       (slate — "绕过")
-//   designed       → status-designed    (blue)
-//   developing     → status-developing  (cyan)
-//   devDone        → status-done        (emerald)
-//   pendingConfirm → status-analyzing   (amber — reuses "需关注" warm tone)
+// toneClass pairs the legacy `.status-*` class (kept so page stylesheets that
+// still target it keep working) with the shared tone class from
+// utils/statusTone.ts, which is what actually decides the colour now:
+//   draft / skipDesign / archived → neutral
+//   designing / designed / developing → info
+//   analyzing / pendingConfirm    → warn (needs a human, nothing is running)
+//   done / devDone                → ok
 const TONE: Record<ChipCode, string> = {
-  draft: 'status-draft',
-  analyzing: 'status-analyzing',
-  designing: 'status-designing',
-  designed: 'status-designed',
-  developing: 'status-developing',
-  done: 'status-done',
-  archived: 'status-archived',
-  skipDesign: 'status-draft',
-  devDone: 'status-done',
-  pendingConfirm: 'status-analyzing',
+  draft: 'status-draft tone-neutral',
+  analyzing: 'status-analyzing tone-warn',
+  designing: 'status-designing tone-info',
+  designed: 'status-designed tone-info',
+  developing: 'status-developing tone-info',
+  done: 'status-done tone-ok',
+  archived: 'status-archived tone-neutral',
+  skipDesign: 'status-draft tone-neutral',
+  devDone: 'status-done tone-ok',
+  pendingConfirm: 'status-analyzing tone-warn',
 };
 
 // ── parseDesign parity ───────────────────────────────────────────────────
@@ -232,7 +231,7 @@ export function statusChips(req: StatusChipsInput): StatusChip[] {
     default: {
       const raw = req.status || '';
       if (!raw) return [];
-      return [{ code: raw, toneClass: 'status-draft', labelKey: `status.req.${raw}` }];
+      return [{ code: raw, toneClass: 'status-draft tone-neutral', labelKey: `status.req.${raw}` }];
     }
   }
 }

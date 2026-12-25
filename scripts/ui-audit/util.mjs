@@ -121,7 +121,9 @@ export function normalizeColor(value) {
 /** All color literals in a source text, with their offsets. */
 export function findColorLiterals(text) {
   const out = [];
-  const re = /#[0-9a-fA-F]{3,8}\b|\brgba?\(\s*[\d.]+\s*[, ]\s*[\d.]+\s*[, ]\s*[\d.]+(?:\s*[,/]\s*[\d.%]+)?\s*\)/g;
+  // hex + rgb()/rgba() + the modern functional notations, so a new colour
+  // cannot slip past the palette rules by changing syntax.
+  const re = /#[0-9a-fA-F]{3,8}\b|\brgba?\(\s*[\d.]+\s*[, ]\s*[\d.]+\s*[, ]\s*[\d.]+(?:\s*[,/]\s*[\d.%]+)?\s*\)|\b(?:hsl|hsla|oklch|oklab|lab|lch|color)\([^;{}]*\)/g;
   let m;
   while ((m = re.exec(text))) out.push({ raw: m[0], index: m.index, normalized: normalizeColor(m[0]) });
   return out;

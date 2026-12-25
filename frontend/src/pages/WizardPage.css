@@ -16,7 +16,7 @@
   transition: opacity 0.3s;
 }
 .wizard-step.active { opacity: 1; }
-.wizard-step.done .step-num { background: var(--color-success); color: white; border-color: var(--color-success); }
+.wizard-step.done .step-num { background: var(--color-success); color: var(--tone-ok-on); border-color: var(--color-success); }
 .step-num {
   width: 28px; height: 28px;
   display: flex; align-items: center; justify-content: center;
@@ -110,8 +110,8 @@
 .code-output {
   max-height: 400px;
   overflow-y: auto;
-  background: #1e1e1e;
-  color: #d4d4d4;
+  background: var(--well);
+  color: var(--text-2);
   border-radius: 8px;
   padding: 12px;
   margin-bottom: 16px;
@@ -120,7 +120,7 @@
   line-height: 1.5;
 }
 .output-line { padding: 1px 0; }
-.output-line.stderr { color: #f87171; }
+.output-line.stderr { color: var(--tone-bad); }
 
 /* `.form-group`, `.form-input` are defined globally in index.css.
    `.form-actions` is also global (justify-content:flex-end), but the
@@ -210,7 +210,7 @@
     padding: 10px 0 calc(10px + var(--sab));
     margin: 16px -16px -16px;
     border-top: 1px solid var(--color-border);
-    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--shadow-card);
     z-index: 5;
   }
   .form-actions > * { min-height: 44px; }

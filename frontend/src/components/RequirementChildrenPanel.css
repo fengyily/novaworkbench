@@ -9,9 +9,9 @@
 .req-children-panel {
   margin: 16px 0;
   padding: 12px 14px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: var(--radius-lg, 10px);
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
 }
 
 .req-children-head {
@@ -24,7 +24,7 @@
 .req-children-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #334155);
+  color: var(--color-text, var(--text-1));
 }
 
 .req-children-empty {
@@ -36,12 +36,12 @@
 }
 .req-children-empty-text {
   font-size: 12px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
 }
 
 .req-children-error {
   font-size: 12px;
-  color: var(--color-danger, #dc2626);
+  color: var(--color-danger);
 }
 
 .req-children-list {
@@ -55,11 +55,11 @@
   flex-direction: column;
   gap: 3px;
   padding: 8px 10px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: var(--radius-sm);
 }
 .req-child-card:hover {
-  border-color: var(--color-primary, #4f46e5);
+  border-color: var(--color-primary);
 }
 
 .req-child-main {
@@ -76,8 +76,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--color-active, #eef2ff);
-  color: var(--color-primary, #4f46e5);
+  background: var(--color-active, var(--brand-soft));
+  color: var(--color-primary);
   font-size: 11px;
 }
 .req-child-title {
@@ -88,11 +88,11 @@
   white-space: nowrap;
   font-size: 13px;
   font-weight: 500;
-  color: var(--color-text, #334155);
+  color: var(--color-text, var(--text-1));
   text-decoration: none;
 }
 .req-child-title:hover {
-  color: var(--color-primary, #4f46e5);
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
@@ -103,7 +103,7 @@
   gap: 4px 12px;
   padding-left: 26px;
   font-size: 11px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, var(--text-2));
 }
 .req-child-meta-item {
   display: inline-flex;
@@ -112,13 +112,13 @@
   white-space: nowrap;
 }
 .req-child-meta-dep {
-  color: var(--color-primary, #4f46e5);
+  color: var(--color-primary);
 }
 .req-child-batch {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: var(--color-active, #eef2ff);
-  color: var(--color-text-muted, #64748b);
+  background: var(--color-active, var(--brand-soft));
+  color: var(--color-text-muted, var(--text-2));
 }

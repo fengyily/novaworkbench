@@ -3165,7 +3165,7 @@ export default function ProjectDetail() {
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{t('projects.detail.usageCost')}</div>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 600, color: '#10B981' }}>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 600, color: 'var(--tone-ok)' }}>
                       {fmtCost(projectUsage.total.costs)}
                     </div>
                   </div>

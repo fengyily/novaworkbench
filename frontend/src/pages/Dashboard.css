@@ -53,7 +53,7 @@
     position: absolute;
     left: 0; top: 0; bottom: 0;
     width: 3px;
-    background: linear-gradient(180deg, var(--color-primary), var(--color-accent-warm, var(--color-primary)));
+    background: var(--brand);
   }
   .stat-value { font-size: 24px; }
   .stat-label { font-size: 12px; }

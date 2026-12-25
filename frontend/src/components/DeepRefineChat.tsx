@@ -771,7 +771,7 @@ export default function DeepRefineChat({
           </label>
         )}
         {lastIsError && !isWorking && (
-          <span style={{ color: '#B91C1C', fontSize: 12 }}>{t('wizard.analyst.lastTurnError')}</span>
+          <span style={{ color: 'var(--tone-bad-deep)', fontSize: 12 }}>{t('wizard.analyst.lastTurnError')}</span>
         )}
       </div>
     </div>

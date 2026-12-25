@@ -2,6 +2,9 @@
 // strings. Keep it small: only put a key here when two or more modules need
 // it; module-specific copy belongs in that module's file.
 export const common = {
+  live: {
+    label: '运行中',
+  },
   actions: {
     save: '保存',
     saving: '保存中…',

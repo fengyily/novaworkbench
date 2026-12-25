@@ -20,7 +20,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
   border-radius: 8px;
   max-width: 100%;
 }
@@ -42,21 +42,21 @@
   font: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 120ms ease, color 120ms ease;
 }
 
 .create-req-form .create-req-kind-tab:hover:not(:disabled):not(.selected) {
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
 }
 
 .create-req-form .create-req-kind-tab.selected {
-  background: var(--color-surface, #fff);
-  color: var(--color-primary, #4F46E5);
+  background: var(--color-surface, var(--surface));
+  color: var(--color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-control);
 }
 
 .create-req-form .create-req-kind-tab:disabled {
@@ -68,7 +68,7 @@
   margin: 8px 0 12px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* --- Description ------------------------------------------------ */
@@ -100,7 +100,7 @@
   flex-shrink: 0;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* --- Skip-AI-organize toggle ------------------------------------ */
@@ -130,9 +130,9 @@
   color: inherit;
   /* Surface */
   padding: 9px 12px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -141,13 +141,13 @@
 
 .create-req-form .form-group label.create-req-toggle:hover,
 .create-req-form label.create-req-toggle:hover {
-  border-color: var(--color-primary, #4F46E5);
+  border-color: var(--color-primary);
 }
 
 .create-req-form .form-group label.create-req-toggle.on,
 .create-req-form label.create-req-toggle.on {
-  border-color: var(--color-primary, #4F46E5);
-  background: var(--color-active, #EEF2FF);
+  border-color: var(--color-primary);
+  background: var(--color-active, var(--brand-soft));
 }
 
 /* Screen-reader-only checkbox: it stays in the tab order and carries the
@@ -171,7 +171,7 @@
   width: 32px;
   height: 18px;
   border-radius: 999px;
-  background: #CBD5E1;
+  background: var(--line-strong);
   transition: background-color 160ms ease;
 }
 
@@ -182,13 +182,13 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  background: var(--surface);
+  box-shadow: var(--shadow-control);
   transition: transform 160ms ease;
 }
 
 .create-req-form .create-req-toggle.on .create-req-toggle-track {
-  background: var(--color-primary, #4F46E5);
+  background: var(--color-primary);
 }
 
 .create-req-form .create-req-toggle.on .create-req-toggle-thumb {
@@ -208,18 +208,18 @@
 .create-req-form .create-req-toggle-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   line-height: 1.3;
 }
 
 .create-req-form .create-req-toggle-note {
   font-size: 11px;
   line-height: 1.4;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .create-req-form .create-req-toggle:focus-within {
-  outline: 2px solid var(--color-primary, #4F46E5);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -250,7 +250,7 @@
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* --- Error + actions -------------------------------------------- */
@@ -259,9 +259,9 @@
   margin-bottom: 10px;
   padding: 8px 10px;
   border-radius: 6px;
-  border-left: 3px solid var(--color-error, #EF4444);
-  background: rgba(239, 68, 68, 0.08);
-  color: var(--color-error, #EF4444);
+  border-left: 3px solid var(--color-error);
+  background: color-mix(in srgb, var(--tone-bad) 8%, transparent);
+  color: var(--color-error);
   font-size: 13px;
 }
 
@@ -270,13 +270,13 @@
 .create-req-form .create-req-shortcut {
   margin-right: auto;
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* Keyboard users must be able to see where they are. */
 .create-req-form .create-req-kind-tab:focus-visible,
 .create-req-form .create-req-toggle:focus-within {
-  outline: 2px solid var(--color-primary, #4F46E5);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -323,9 +323,9 @@
 
 .create-req-form details.launch-section {
   margin-top: 14px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
 }
 
 .create-req-form details.launch-section > summary {
@@ -334,8 +334,8 @@
   padding: 10px 12px 10px 14px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #1E293B);
-  border-left: 3px solid var(--color-primary, #4F46E5);
+  color: var(--color-text, var(--text-1));
+  border-left: 3px solid var(--color-primary);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -351,7 +351,7 @@
 .create-req-form details.launch-section > summary::after {
   content: '▸';
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   transition: transform 120ms ease;
 }
 
@@ -362,7 +362,7 @@
 .create-req-form .launch-section__hint {
   font-size: 11px;
   font-weight: 400;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .create-req-form .launch-section__body {
@@ -377,7 +377,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* Accent variant — used by the design/coding shared-BASE clarifier
@@ -386,14 +386,14 @@
    the existing preflight-field-card--git accent so the user ties the
    note to the input it qualifies. */
 .create-req-form .launch-plan-section__note--accent {
-  color: var(--color-accent-cyan, #06b6d4);
+  color: var(--color-accent-cyan, var(--aux-teal));
 }
 
 .create-req-form .launch-section__row {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
   border-radius: 8px;
   align-self: flex-start;
   max-width: 100%;
@@ -410,17 +410,17 @@
   font: inherit;
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 120ms ease, color 120ms ease;
 }
 
 .create-req-form .launch-section__mode.selected {
-  background: var(--color-surface, #fff);
-  color: var(--color-primary, #4F46E5);
+  background: var(--color-surface, var(--surface));
+  color: var(--color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-control);
 }
 
 .create-req-form .launch-section__mode:disabled {
@@ -437,14 +437,14 @@
 }
 
 .create-req-form .launch-section__stage {
-  border-top: 1px dashed var(--color-border, #E2E8F0);
+  border-top: 1px dashed var(--color-border, var(--line));
   padding-top: 12px;
 }
 
 .create-req-form .launch-section__stage-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -457,7 +457,7 @@
 
 .create-req-form .launch-section__field > label {
   font-size: 12px;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   font-weight: 500;
   margin: 0;
 }
@@ -471,20 +471,20 @@
 .create-req-form .launch-section__weekday {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--color-border, #E2E8F0);
-  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, var(--line));
+  background: var(--color-surface, var(--surface));
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .create-req-form .launch-section__weekday.selected {
-  background: var(--color-primary, #4F46E5);
-  color: #fff;
-  border-color: var(--color-primary, #4F46E5);
+  background: var(--color-primary);
+  color: var(--brand-on);
+  border-color: var(--color-primary);
 }
 
 .create-req-form .launch-section__toggles {
@@ -499,7 +499,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   cursor: pointer;
   user-select: none;
 }
@@ -545,7 +545,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
   border-radius: 999px;
   align-self: flex-start;
   margin: 0 0 12px;
@@ -563,28 +563,28 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  background: var(--color-surface, #fff);
-  color: var(--color-text-secondary, #64748B);
-  border: 1px solid var(--color-border, #E2E8F0);
+  background: var(--color-surface, var(--surface));
+  color: var(--color-text-secondary, var(--text-2));
+  border: 1px solid var(--color-border, var(--line));
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .create-req-form .launch-stage-chip--design.is-on {
-  background: #ede9fe;
-  color: #6d28d9;
-  border-color: rgba(139, 92, 246, 0.5);
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
+  border-color: color-mix(in srgb, var(--aux-violet) 50%, transparent);
 }
 
 .create-req-form .launch-stage-chip--coding.is-on {
-  background: #cffafe;
-  color: #0e7490;
-  border-color: rgba(6, 182, 212, 0.5);
+  background: var(--aux-teal-soft);
+  color: var(--aux-teal);
+  border-color: color-mix(in srgb, var(--aux-teal) 50%, transparent);
 }
 
 .create-req-form .launch-stage-arrow {
   display: inline-flex;
   align-items: center;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* --- Mode picker (3 cards) ---------------------------------------- */
@@ -602,8 +602,8 @@
   align-items: flex-start;
   gap: 6px;
   padding: 11px 12px 12px;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #E2E8F0);
+  background: var(--color-surface, var(--surface));
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
   cursor: pointer;
   text-align: left;
@@ -615,14 +615,14 @@
 }
 
 .create-req-form .launch-mode-card:hover:not(:disabled) {
-  border-color: var(--color-primary, #4F46E5);
-  background: var(--color-active, #EEF2FF);
+  border-color: var(--color-primary);
+  background: var(--color-active, var(--brand-soft));
 }
 
 .create-req-form .launch-mode-card.selected {
-  border-color: var(--color-primary, #4F46E5);
-  background: var(--color-active, #EEF2FF);
-  box-shadow: inset 3px 0 0 var(--color-primary, #4F46E5);
+  border-color: var(--color-primary);
+  background: var(--color-active, var(--brand-soft));
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .create-req-form .launch-mode-card:disabled {
@@ -631,7 +631,7 @@
 }
 
 .create-req-form .launch-mode-card:focus-visible {
-  outline: 2px solid var(--color-primary, #4F46E5);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -642,31 +642,31 @@
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  background: var(--color-hover, #F1F5F9);
-  color: var(--color-text-secondary, #64748B);
+  background: var(--color-hover, var(--hover));
+  color: var(--color-text-secondary, var(--text-2));
   transition: background 120ms ease, color 120ms ease;
 }
 
 .create-req-form .launch-mode-card.selected .launch-mode-card-icon {
-  background: var(--color-primary, #4F46E5);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--brand-on);
 }
 
 .create-req-form .launch-mode-card-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   line-height: 1.2;
 }
 
 .create-req-form .launch-mode-card.selected .launch-mode-card-label {
-  color: var(--color-primary, #4F46E5);
+  color: var(--color-primary);
 }
 
 .create-req-form .launch-mode-card-note {
   font-size: 11px;
   line-height: 1.4;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* --- Schedule sub-section (recurrence / datetime) ----------------- */
@@ -676,9 +676,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px dashed var(--color-border, #E2E8F0);
+  border: 1px dashed var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
 }
 
 .create-req-form .launch-schedule .modal-field { margin-bottom: 0; }
@@ -687,7 +687,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
   border-radius: 8px;
   align-self: flex-start;
   max-width: 100%;
@@ -701,21 +701,21 @@
   font: inherit;
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 120ms ease, color 120ms ease;
 }
 
 .create-req-form .launch-segment-tab:hover:not(:disabled):not(.selected) {
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
 }
 
 .create-req-form .launch-segment-tab.selected {
-  background: var(--color-surface, #fff);
-  color: var(--color-primary, #4F46E5);
+  background: var(--color-surface, var(--surface));
+  color: var(--color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-control);
 }
 
 .create-req-form .launch-segment-tab:disabled {
@@ -724,7 +724,7 @@
 }
 
 .create-req-form .launch-segment-tab:focus-visible {
-  outline: 2px solid var(--color-primary, #4F46E5);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -737,25 +737,25 @@
 .create-req-form .launch-weekday {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--color-border, #E2E8F0);
-  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, var(--line));
+  background: var(--color-surface, var(--surface));
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .create-req-form .launch-weekday:hover:not(:disabled):not(.selected) {
-  border-color: var(--color-primary, #4F46E5);
-  color: var(--color-primary, #4F46E5);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .create-req-form .launch-weekday.selected {
-  background: var(--color-primary, #4F46E5);
-  color: #fff;
-  border-color: var(--color-primary, #4F46E5);
+  background: var(--color-primary);
+  color: var(--brand-on);
+  border-color: var(--color-primary);
 }
 
 .create-req-form .launch-weekday:disabled {
@@ -764,7 +764,7 @@
 }
 
 .create-req-form .launch-weekday:focus-visible {
-  outline: 2px solid var(--color-primary, #4F46E5);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -775,9 +775,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
   position: relative;
 }
 
@@ -785,11 +785,11 @@
    pattern. Design = violet, Coding = cyan, same as the pre-flight
    modal in RequirementDetail.css. */
 .create-req-form .launch-stage-section--design {
-  border-left: 3px solid rgba(139, 92, 246, 0.55);
+  border-left: 3px solid color-mix(in srgb, var(--aux-violet) 55%, transparent);
 }
 
 .create-req-form .launch-stage-section--coding {
-  border-left: 3px solid rgba(6, 182, 212, 0.55);
+  border-left: 3px solid color-mix(in srgb, var(--aux-teal) 55%, transparent);
 }
 
 .create-req-form .launch-stage-section .modal-field { margin-bottom: 0; }
@@ -813,18 +813,18 @@
 }
 
 .create-req-form .launch-stage-section--design .launch-stage-section-chip {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
 }
 
 .create-req-form .launch-stage-section--coding .launch-stage-section-chip {
-  background: #cffafe;
-  color: #0e7490;
+  background: var(--aux-teal-soft);
+  color: var(--aux-teal);
 }
 
 .create-req-form .launch-stage-section-hint {
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* --- Radio card (single-select choices like dev-mode / sync-mode) - */
@@ -834,22 +834,22 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px 12px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
 }
 
 .create-req-form .launch-radio-card-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   line-height: 1.3;
 }
 
 .create-req-form .launch-radio-card-desc {
   font-size: 11px;
   line-height: 1.45;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 .create-req-form .launch-radio-options {
@@ -863,25 +863,25 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 999px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
   font-size: 12px;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   cursor: pointer;
   user-select: none;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .create-req-form .launch-radio-option:hover:not(.selected):not(:has(input:disabled)) {
-  border-color: var(--color-primary, #4F46E5);
-  color: var(--color-primary, #4F46E5);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .create-req-form .launch-radio-option.selected {
-  background: var(--color-active, #EEF2FF);
-  border-color: var(--color-primary, #4F46E5);
-  color: var(--color-primary, #4F46E5);
+  background: var(--color-active, var(--brand-soft));
+  border-color: var(--color-primary);
+  color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -896,12 +896,12 @@
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: var(--color-primary, #4F46E5);
+  accent-color: var(--color-primary);
   cursor: inherit;
 }
 
 .create-req-form .launch-radio-option:focus-within {
-  outline: 2px solid var(--color-primary, #4F46E5);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 

@@ -326,7 +326,7 @@ export default function CodingChat({ reqId, projectPath, requirementTitle, onSta
                 className="chat-msg user user-request"
                 title={t('components.codingChat.composerTooltip')}
                 style={{
-                  background: '#FFFBEB',
+                  background: 'var(--tone-live-soft)',
                   border: '2px solid #F59E0B',
                   borderLeft: '4px solid #F59E0B',
                   borderRadius: 8,
@@ -334,18 +334,18 @@ export default function CodingChat({ reqId, projectPath, requirementTitle, onSta
                   margin: '8px 0',
                 }}
               >
-                <span className="chat-role" style={{ color: '#B45309', fontWeight: 700, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span className="chat-role" style={{ color: 'var(--tone-live-deep)', fontWeight: 700, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   {t('components.devChat.sentHint')}
                 </span>
                 <div
                   className="chat-content"
                   style={{
-                    background: '#FFFFFF',
+                    background: 'var(--surface)',
                     border: '1px dashed #F59E0B',
                     borderRadius: 6,
                     padding: '8px 10px',
                     marginTop: 6,
-                    color: '#1E293B',
+                    color: 'var(--text-1)',
                     fontFamily: 'var(--font-mono)',
                     fontSize: 12,
                     lineHeight: 1.6,
@@ -364,34 +364,34 @@ export default function CodingChat({ reqId, projectPath, requirementTitle, onSta
                   key={i}
                   open={isCurrent(i)}
                   style={{
-                    background: '#FFFFFF',
+                    background: 'var(--surface)',
                     border: '1px solid #E2E8F0',
                     borderRadius: 6,
                     padding: '6px 10px',
                     margin: '6px 0',
                   }}
                 >
-                  <summary style={{ cursor: 'pointer', fontSize: 12, color: '#475569', fontWeight: 600, listStyle: 'none' }}>
-                    <span style={{ display: 'inline-block', width: 10, color: '#94A3B8', marginRight: 4 }}>{isCurrent(i) ? '▼' : '▶'}</span>
+                  <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--text-2)', fontWeight: 600, listStyle: 'none' }}>
+                    <span style={{ display: 'inline-block', width: 10, color: 'var(--text-3)', marginRight: 4 }}>{isCurrent(i) ? '▼' : '▶'}</span>
                     💬 #{i + 1}：{userLabel}
                   </summary>
                   <div style={{ marginTop: 8 }}>
                     {r.user.content && (
                       <div
                         style={{
-                          background: '#EEF2FF',
+                          background: 'var(--brand-soft)',
                           border: '1px solid #C7D2FE',
                           borderLeft: '4px solid #4F46E5',
                           borderRadius: 6,
                           padding: '8px 10px',
                           marginBottom: 6,
                           fontSize: 12,
-                          color: '#1E293B',
+                          color: 'var(--text-1)',
                           whiteSpace: 'pre-wrap',
                           wordBreak: 'break-word',
                         }}
                       >
-                        <strong style={{ color: '#4F46E5' }}>{t('components.devChat.userPrefix')}</strong> {r.user.content}
+                        <strong style={{ color: 'var(--brand)' }}>{t('components.devChat.userPrefix')}</strong> {r.user.content}
                       </div>
                     )}
                     {r.ai && (
@@ -404,7 +404,7 @@ export default function CodingChat({ reqId, projectPath, requirementTitle, onSta
                           borderRadius: 6,
                           padding: '8px 10px',
                           fontSize: 12,
-                          color: '#1E293B',
+                          color: 'var(--text-1)',
                           whiteSpace: 'pre-wrap',
                           wordBreak: 'break-word',
                         }}

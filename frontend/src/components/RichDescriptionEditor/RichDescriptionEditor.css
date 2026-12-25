@@ -3,9 +3,9 @@
    editor blends in with the rest of the form chrome. */
 
 .rich-editor {
-  border: 1px solid var(--color-border, #E2E8F0);
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 8px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--surface));
   display: flex;
   flex-direction: column;
   position: relative;
@@ -13,8 +13,8 @@
 }
 
 .rich-editor.is-dragover {
-  border-color: var(--color-primary, #4F46E5);
-  background: #EEF2FF;
+  border-color: var(--color-primary);
+  background: var(--brand-soft);
 }
 
 .rich-editor.is-disabled {
@@ -25,7 +25,7 @@
   display: flex;
   gap: 4px;
   padding: 6px 8px;
-  border-bottom: 1px solid var(--color-border, #E2E8F0);
+  border-bottom: 1px solid var(--color-border, var(--line));
   align-items: center;
   flex-wrap: wrap;
 }
@@ -38,14 +38,14 @@
   border-radius: 4px;
   cursor: pointer;
   font-size: 13px;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .rich-editor__toolbar button:hover:not(:disabled) {
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
 }
 
 .rich-editor__toolbar button:disabled {
@@ -71,8 +71,8 @@
 }
 
 .rich-editor__tabs button.active {
-  background: var(--color-primary, #4F46E5);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--brand-on);
 }
 
 .rich-editor textarea {
@@ -95,22 +95,22 @@
 .rich-editor__preview {
   padding: 12px 16px;
   min-height: 140px;
-  border-top: 1px solid var(--color-border, #E2E8F0);
+  border-top: 1px solid var(--color-border, var(--line));
   font-size: 14px;
   line-height: 1.6;
 }
 
 .rich-editor__preview-empty {
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   font-style: italic;
 }
 
 .rich-editor__hint {
   padding: 6px 12px;
-  border-top: 1px solid var(--color-border, #E2E8F0);
+  border-top: 1px solid var(--color-border, var(--line));
   font-size: 12px;
-  color: var(--color-text-muted, #64748B);
-  background: #FFFBEB;
+  color: var(--color-text-muted, var(--text-2));
+  background: var(--tone-live-soft);
 }
 
 .rich-editor__uploads {
@@ -118,30 +118,30 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 6px 8px;
-  border-top: 1px solid var(--color-border, #E2E8F0);
+  border-top: 1px solid var(--color-border, var(--line));
   font-size: 12px;
-  background: #F8FAFC;
+  background: var(--canvas);
 }
 
 .upload-pill {
   padding: 2px 8px;
   border-radius: 10px;
-  background: #F1F5F9;
-  color: #475569;
+  background: var(--hover);
+  color: var(--text-2);
 }
 
 .upload-pill.upload-compressing,
 .upload-pill.upload-uploading {
-  background: #FEF3C7;
-  color: #92400E;
+  background: var(--tone-live-soft);
+  color: var(--tone-live-deep);
 }
 
 .upload-pill.upload-done {
-  background: #D1FAE5;
-  color: #065F46;
+  background: var(--tone-ok-soft);
+  color: var(--tone-ok-deep);
 }
 
 .upload-pill.upload-error {
-  background: #FEE2E2;
-  color: #991B1B;
+  background: var(--tone-bad-soft);
+  color: var(--tone-bad-deep);
 }

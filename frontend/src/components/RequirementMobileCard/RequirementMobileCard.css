@@ -24,8 +24,8 @@
   appearance: none;
   width: 100%;
   text-align: left;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #E2E8F0);
+  background: var(--color-surface, var(--surface));
+  border: 1px solid var(--color-border, var(--line));
   border-radius: 12px;
   padding: 12px 14px;
   cursor: pointer;
@@ -37,24 +37,24 @@
   /* A faint left rail picks up the kind color so the user can scan a
      list of cards by color without reading the badge. Mirrors the
      .model-select-card stage-rail pattern. */
-  border-left: 3px solid var(--color-border, #E2E8F0);
+  border-left: 3px solid var(--color-border, var(--line));
   transition: transform 120ms ease, box-shadow 120ms ease,
               border-color 120ms ease, background-color 120ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-.req-card-mobile.kind-issue       { border-left-color: #EF4444; }
-.req-card-mobile.kind-requirement { border-left-color: #4F46E5; }
-.req-card-mobile.kind-idea        { border-left-color: #F59E0B; }
+.req-card-mobile.kind-issue       { border-left-color: var(--tone-bad); }
+.req-card-mobile.kind-requirement { border-left-color: var(--brand); }
+.req-card-mobile.kind-idea        { border-left-color: var(--tone-live); }
 
 .req-card-mobile:hover {
-  background: var(--color-hover, #F1F5F9);
+  background: var(--color-hover, var(--hover));
 }
 
 .req-card-mobile:active {
   /* Tiny press-down so the user gets tactile feedback on tap. */
   transform: scale(0.985);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--shadow-card);
 }
 
 /* Keyboard focus: the card is a role="button", so it needs its own
@@ -85,8 +85,8 @@
   flex: 0 0 auto;
   font-size: 12px;
   line-height: 1;
-  color: var(--color-text-secondary, #64748B);
-  background: var(--color-hover, #F1F5F9);
+  color: var(--color-text-secondary, var(--text-2));
+  background: var(--color-hover, var(--hover));
   border-radius: 999px;
   padding: 2px 7px;
 }
@@ -95,7 +95,7 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--color-text, #1E293B);
+  color: var(--color-text, var(--text-1));
   /* Inline flex row so mark chips sit on the same line as the title (marked
      cards stay one row; unmarked cards show only the title). The title text
      itself stays capped via .req-row-title-text-label so a long title
@@ -152,7 +152,7 @@
    still says who owns it. */
 .req-card-mobile-parent {
   font-size: 11px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -164,7 +164,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
   min-width: 0;
 }
 
@@ -192,7 +192,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
-  color: #7C3AED;
+  color: var(--aux-violet);
 }
 
 /* Token / cost figures. Plain text colour — the violet agent chip is
@@ -201,13 +201,13 @@
   flex: 0 0 auto;
   white-space: nowrap;
   font-size: 11px;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
 }
 
 .req-card-mobile-time {
   flex: 0 0 auto;
   white-space: nowrap;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
 }
 
 /* ── Mobile layout tweaks (≤768px) ───────────────────────────────── */
@@ -242,7 +242,7 @@
   .req-card-mobile-child {
     /* wrap 上的轨道：桌面端色轨的移动端对应物 */
     margin-left: 12px;
-    border-left: 3px solid var(--req-group-rail, var(--color-border, #E2E8F0));
+    border-left: 3px solid var(--req-group-rail, var(--color-border, var(--line)));
     padding-left: 8px;
   }
   /* tint 落在卡片本体（wrap 会被卡片的不透明白底盖住），

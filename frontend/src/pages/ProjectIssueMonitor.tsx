@@ -460,7 +460,7 @@ export default function ProjectIssueMonitor({ projectId }: { projectId: string }
         </label>
         <span className="form-hint">{t('settings.issueMonitor.commentOnPRHint')}</span>
         {!!(monitor && monitor.comment_posted) && (
-          <span className="form-hint" style={{ color: '#10B981' }}>
+          <span className="form-hint" style={{ color: 'var(--tone-ok)' }}>
             ✓ {t('settings.issueMonitor.commentPosted')}
           </span>
         )}

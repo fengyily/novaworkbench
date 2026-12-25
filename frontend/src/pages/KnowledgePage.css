@@ -30,7 +30,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-error);
-  color: white;
+  color: var(--tone-bad-on);
   font-size: 11px;
   min-width: 18px; height: 18px;
   border-radius: 9px;
@@ -132,18 +132,18 @@
   background: var(--color-active);
   color: var(--color-primary);
 }
-.type-technical_debt { background: #fef3c7; color: #d97706; }
-.type-business_context { background: #dbeafe; color: #2563eb; }
-.type-design_rationale { background: #ede9fe; color: #7c3aed; }
-.type-code_explanation { background: #d1fae5; color: #059669; }
+.type-technical_debt { background: var(--tone-live-soft); color: var(--tone-live-deep); }
+.type-business_context { background: var(--brand-soft); color: var(--brand); }
+.type-design_rationale { background: var(--aux-violet-soft); color: var(--aux-violet); }
+.type-code_explanation { background: var(--tone-ok-soft); color: var(--tone-ok); }
 /* Report-archive categories (主 Agent 汇总报告 + 子任务报告). Distinct
  * purple/blue so a glance separates the "user curated" types above from
  * the "auto-distilled" reports. */
-.type-dev_report { background: #ede9fe; color: #6d28d9; }
-.type-subtask_report { background: #dbeafe; color: #1d4ed8; }
+.type-dev_report { background: var(--aux-violet-soft); color: var(--aux-violet); }
+.type-subtask_report { background: var(--brand-soft); color: var(--brand-deep); }
 
-.kb-unreviewed { padding: 2px 6px; background: #fef3c7; color: #d97706; border-radius: 3px; font-size: 11px; font-weight: 600; }
-.kb-rejected { padding: 2px 6px; background: #fee2e2; color: #dc2626; border-radius: 3px; font-size: 11px; font-weight: 600; }
+.kb-unreviewed { padding: 2px 6px; background: var(--tone-live-soft); color: var(--tone-live-deep); border-radius: 3px; font-size: 11px; font-weight: 600; }
+.kb-rejected { padding: 2px 6px; background: var(--tone-bad-soft); color: var(--tone-bad); border-radius: 3px; font-size: 11px; font-weight: 600; }
 
 /* Review Panel */
 .review-panel { max-width: 700px; margin: 0 auto; }
@@ -185,7 +185,7 @@
 }
 .kb-card-link:last-child { margin-bottom: 0; }
 .kb-card-link:hover .kb-card {
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-popover);
   border-color: var(--color-primary);
 }
 .kb-card-link:focus-visible {

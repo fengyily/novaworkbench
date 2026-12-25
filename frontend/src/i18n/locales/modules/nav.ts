@@ -17,6 +17,17 @@ export const nav = {
   closeNav: '关闭导航',
   mainNav: '主导航',
   back: '返回',
+  theme: {
+    dark: '深色',
+    light: '浅色',
+    switchTo: '切换到{{theme}}主题',
+  },
+  groups: {
+    work: '工作',
+    run: '运行',
+    knowledge: '知识',
+    system: '系统',
+  },
   footerRunning: '服务运行中',
   section: {
     jobs: '任务看板',

@@ -53,8 +53,8 @@
 }
 
 .req-kind-chip {
-  border: 1px solid var(--color-border, #E2E8F0);
-  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, var(--line));
+  background: var(--color-surface, var(--surface));
   border-radius: 999px;
   padding: 4px 12px;
   font-size: 13px;
@@ -63,30 +63,30 @@
 }
 
 .req-kind-chip:hover {
-  border-color: var(--color-primary, #4F46E5);
+  border-color: var(--color-primary);
 }
 
 .req-kind-chip.active.kind-issue {
-  border-color: #EF4444;
-  background: #FEF2F2;
-  color: #B91C1C;
+  border-color: var(--tone-bad);
+  background: var(--tone-bad-soft);
+  color: var(--tone-bad-deep);
 }
 
 .req-kind-chip.active.kind-requirement {
-  border-color: #4F46E5;
-  background: #EEF2FF;
-  color: #4338CA;
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-deep);
 }
 
 .req-kind-chip.active.kind-idea {
-  border-color: #F59E0B;
-  background: #FFFBEB;
-  color: #B45309;
+  border-color: var(--tone-live);
+  background: var(--tone-live-soft);
+  color: var(--tone-live-deep);
 }
 
 .req-kind-chip-hint {
   font-size: 12px;
-  color: var(--color-text-secondary, #64748B);
+  color: var(--color-text-secondary, var(--text-2));
 }
 
 /* The .req-table-wrap / .req-table / .req-row base rules moved to
@@ -169,17 +169,17 @@
 }
 
 .req-row-title-tag-closed {
-  background: #FEF3C7 !important;
-  color: #92400E !important;
-  border: 1px solid #FCD34D;
+  background: var(--tone-live-soft) !important;
+  color: var(--tone-live-deep) !important;
+  border: 1px solid var(--log-warn);
 }
 
 .req-row-title-tag-more {
-  background: var(--color-hover, #F1F5F9) !important;
-  color: var(--color-text-secondary, #64748B) !important;
+  background: var(--color-hover, var(--hover)) !important;
+  color: var(--color-text-secondary, var(--text-2)) !important;
 }
 
-.req-row-dim { color: var(--color-text-muted, #94A3B8); }
+.req-row-dim { color: var(--color-text-muted, var(--text-3)); }
 
 /* ── Column widths ────────────────────────────────────────────────
    Named per column, NOT nth-child.
@@ -249,7 +249,7 @@
 .req-table tbody td.req-row-updated {
   font-family: var(--font-mono, ui-monospace, 'SF Mono', Consolas, Menlo, monospace);
   font-size: 12px;
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--color-text-muted, var(--text-3));
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
   letter-spacing: 0;
@@ -284,13 +284,13 @@
   border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
-  background: var(--color-hover, #F1F5F9);
-  color: var(--color-text-secondary, #64748B);
+  background: var(--color-hover, var(--hover));
+  color: var(--color-text-secondary, var(--text-2));
   white-space: nowrap;
 }
-.priority-tag.priority-high   { background: #FEE2E2; color: #B91C1C; }
-.priority-tag.priority-medium { background: #FEF3C7; color: #B45309; }
-.priority-tag.priority-low    { background: #DCFCE7; color: #047857; }
+.priority-tag.priority-high   { background: var(--tone-bad-soft); color: var(--tone-bad-deep); }
+.priority-tag.priority-medium { background: var(--tone-live-soft); color: var(--tone-live-deep); }
+.priority-tag.priority-low    { background: var(--tone-ok-soft); color: var(--tone-ok-deep); }
 
 /* Developer-model tag — the Claude model that was actually dispatched for
    the coding stage (developer_model). Teal-tinted to distinguish it from
@@ -304,8 +304,8 @@
   border-radius: 4px;
   font-size: 12px;
   font-weight: 500;
-  background: #ECFEFF;
-  color: #0E7490;
+  background: var(--aux-teal-soft);
+  color: var(--aux-teal);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: nowrap;
   /* Sized to the column (128px minus the chip padding and cell padding).
@@ -328,8 +328,8 @@
   border-radius: 4px;
   font-size: 12px;
   font-weight: 500;
-  background: #F5F3FF;
-  color: #7C3AED;
+  background: var(--aux-violet-soft);
+  color: var(--aux-violet);
   white-space: nowrap;
   max-width: 160px;
   overflow: hidden;
@@ -347,13 +347,13 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-text-muted, #94A3B8);
+  background: var(--color-text-muted, var(--line-strong));
   flex-shrink: 0;
   vertical-align: middle;
 }
-.priority-dot.priority-high   { background: #EF4444; }
-.priority-dot.priority-medium { background: #F59E0B; }
-.priority-dot.priority-low    { background: #10B981; }
+.priority-dot.priority-high   { background: var(--tone-bad); }
+.priority-dot.priority-medium { background: var(--tone-live); }
+.priority-dot.priority-low    { background: var(--tone-ok); }
 
 /* ── Mobile layout tweaks (≤768px) ─────────────────────────────────
    The filter bar gets tighter, the kind chip row scrolls horizontally

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { requirementsApi, projectsApi, API_BASE, authedFetch, statusLabelKeys, mergeApi, usageApi, usageTotalInput, fmtCost, stepLabelKeys, rolesApi, claudeApi, claudeSettingsPrefix, wizardApi, agentServersApi, subTasksApi, knowledgeApi, DefaultModelLabel, MARK_PRESETS, parseMarks, type AgentServer, type Requirement, type Project, type MergeState, type RequirementUsage, type UsageRow, kindLabelKeys, kindOf, STAGE_VISIBILITY, type Kind, type CostItem, type OrchestrationBatch, type ClaudeConfigItem, type DesignRevision, defaultBranchName, type RequirementReference } from '../api/client';
 import { configIdForModel } from '../utils/modelConfig';
 import { tLabel } from '../i18n/label';
+import StatusBadge from '../components/StatusBadge';
+import { requirementTone } from '../utils/statusTone';
 import { createEventStream, type EventStream } from '../api/stream';
 import DeepRefineChat from '../components/DeepRefineChat';
 import DocRefineChat from '../components/DocRefineChat';
@@ -4274,7 +4276,12 @@ export default function RequirementDetail() {
             amber ripple + micro-scale + brightness bump, 1.6s breathing cycle.
             Lets the detail-page head show at a glance whether a wizard job
             is currently running. Auto-paused under prefers-reduced-motion. */}
-        <span className={`status-badge status-${req.status}${claudeWorking ? ' claude-pulse' : ''}`}>{tLabel(t, statusLabelKeys as Record<string,string>, req.status)}</span>
+        <StatusBadge
+          tone={requirementTone(req.status)}
+          live={req.status === 'analyzing'}
+          label={tLabel(t, statusLabelKeys as Record<string,string>, req.status)}
+          className={claudeWorking ? 'claude-pulse' : undefined}
+        />
         {/* Force-close badge — only present when closed_at was stamped by the
             manual Close endpoint. The reason (if supplied) rides as the badge
             tooltip so it doesn't bloat the meta row, and the description
@@ -6358,8 +6365,8 @@ export default function RequirementDetail() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
-                    color: '#b45309',
-                    background: '#fef3c7',
+                    color: 'var(--tone-live-deep)',
+                    background: 'var(--tone-live-soft)',
                     padding: '4px 8px',
                     borderRadius: 4,
                     fontSize: 12,
@@ -7378,8 +7385,8 @@ function PendingScheduleHint({
     <span
       style={{
         fontSize: 12,
-        color: '#0e7490',
-        background: '#cffafe',
+        color: 'var(--aux-teal)',
+        background: 'var(--aux-teal-soft)',
         borderRadius: 4,
         padding: '4px 8px',
         display: 'inline-flex',

@@ -73,7 +73,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-2)' }}>
         {t('common.actions.loading')}
       </div>
     );
@@ -103,9 +103,10 @@ export default function App() {
             <Route path="projects/add" element={<AddProject />} />
             <Route path="projects" element={<ProjectsList />} />
             <Route path="projects/:id" element={<ProjectDetail />} />
-            <Route path="projects/:id/issue-monitor" element={<RequireAuth><Layout /></RequireAuth>}>
-              <Route index element={<ProjectIssueMonitorWithId />} />
-            </Route>
+            {/* No second <Layout> here: the route already lives inside the
+                authenticated layout, so nesting one more rendered a second
+                top bar / sidebar / tab bar on this page. */}
+            <Route path="projects/:id/issue-monitor" element={<ProjectIssueMonitorWithId />} />
             {/* Code Review detail lives inside Layout, like requirements/:id. */}
             <Route path="reviews/:id" element={<CodeReviewViewPage />} />
             <Route path="requirements" element={<RequirementsList />} />

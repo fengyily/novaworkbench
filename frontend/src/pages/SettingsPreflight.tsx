@@ -158,7 +158,7 @@ export default function SettingsPreflight() {
       {error && <div className="form-error">{error}</div>}
 
       {!overallOk && (
-        <div className="form-hint" style={{ marginBottom: 12, color: '#b45309' }}>
+        <div className="form-hint" style={{ marginBottom: 12, color: 'var(--tone-live-deep)' }}>
           {t('settings.preflight.notReady')}
         </div>
       )}
@@ -190,21 +190,21 @@ function DepCard({ dep, state, onInstall }: { dep: PreflightDep; state?: Install
         <div>
           <div style={{ fontSize: 15, fontWeight: 600 }}>
             {dep.label}
-            {dep.required && <span style={{ color: '#b91c1c', marginLeft: 6, fontSize: 12 }}>{t('settings.preflight.required')}</span>}
+            {dep.required && <span style={{ color: 'var(--tone-bad-deep)', marginLeft: 6, fontSize: 12 }}>{t('settings.preflight.required')}</span>}
             {dep.depends_on.length > 0 && (
-              <span style={{ color: '#64748B', marginLeft: 6, fontSize: 12 }}>
+              <span style={{ color: 'var(--text-2)', marginLeft: 6, fontSize: 12 }}>
                 {t('settings.preflight.dependsOn', { list: dep.depends_on.join(', ') })}
               </span>
             )}
           </div>
           <div style={{ fontSize: 13, color: statusColor, marginTop: 4 }}>{t(STATUS_LABEL_KEYS[status])}</div>
           {dep.installed && dep.path && (
-            <div style={{ fontSize: 12, color: '#64748B', marginTop: 4, fontFamily: 'monospace' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 4, fontFamily: 'monospace' }}>
               {dep.path}{dep.version ? `  (${dep.version})` : ''}
             </div>
           )}
           {!dep.installed && dep.err && (
-            <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>{dep.err}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 4 }}>{dep.err}</div>
           )}
         </div>
         <button
@@ -218,14 +218,14 @@ function DepCard({ dep, state, onInstall }: { dep: PreflightDep; state?: Install
       </div>
 
       {!dep.installed && dep.manual && status !== 'running' && (
-        <div style={{ marginTop: 10, padding: 10, background: '#f8fafc', borderRadius: 6, fontSize: 12, color: '#475569' }}>
+        <div style={{ marginTop: 10, padding: 10, background: 'var(--canvas)', borderRadius: 6, fontSize: 12, color: 'var(--text-2)' }}>
           <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('settings.preflight.manualTitle')}</div>
           <code style={{ wordBreak: 'break-all' }}>{dep.manual}</code>
         </div>
       )}
 
       {state && state.log.length > 0 && (
-        <div style={{ marginTop: 10, background: '#0f172a', color: '#f1f5f9', padding: 10, borderRadius: 6, fontFamily: 'monospace', fontSize: 12, maxHeight: 240, overflowY: 'auto' }}>
+        <div style={{ marginTop: 10, background: 'var(--well)', color: 'var(--text-1)', padding: 10, borderRadius: 6, fontFamily: 'monospace', fontSize: 12, maxHeight: 240, overflowY: 'auto' }}>
           {state.log.map((line, idx) => (
             <div key={idx} style={{ color: line.type === 'error' ? '#fca5a5' : '#f1f5f9' }}>
               {line.content}

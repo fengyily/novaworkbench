@@ -15,7 +15,7 @@
 }
 
 .qa-panel.is-expanded {
-  border-color: rgba(79, 70, 229, 0.28);
+  border-color: color-mix(in srgb, var(--brand) 28%, transparent);
 }
 
 .qa-header {
@@ -102,7 +102,7 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--shadow-popover);
   display: flex;
   flex-direction: column;
 }
@@ -444,7 +444,7 @@
 /* The turn an index click landed on — a brief flash so the eye finds it
    in a long column. Only a ring, so a failed turn keeps its red border. */
 .qa-turn.is-highlight {
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 35%, transparent);
 }
 
 .qa-thread {
@@ -491,7 +491,7 @@
 }
 
 .qa-turn-error {
-  border-color: rgba(239, 68, 68, 0.35);
+  border-color: color-mix(in srgb, var(--tone-bad) 35%, transparent);
 }
 
 .qa-turn-q {
@@ -662,8 +662,8 @@
   border-radius: 0 !important;
   border: none !important;
   padding: 24px 28px !important;
-  background: #ffffff !important;
-  color: #1e293b;
+  background: var(--surface) !important;
+  color: var(--text-1);
   overflow: hidden !important;
   box-shadow: none !important;
   display: flex !important;
