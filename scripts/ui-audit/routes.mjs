@@ -46,6 +46,7 @@ export const ROUTE_SNAPSHOT = [
   '/settings/git-sync',
   '/settings/database',
   '/settings/preflight',
+  '/settings/channels',
 ];
 
 /**
@@ -79,6 +80,7 @@ export const STATIC_ROUTES = [
   { path: '/settings/git-sync', name: 'settings-git-sync', group: 'settings' },
   { path: '/settings/database', name: 'settings-database', group: 'settings' },
   { path: '/settings/preflight', name: 'settings-preflight', group: 'settings' },
+  { path: '/settings/channels', name: 'settings-channels', group: 'settings' },
   { path: '/login', name: 'login', group: 'auth' },
 ];
 

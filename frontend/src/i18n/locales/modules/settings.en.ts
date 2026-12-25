@@ -15,6 +15,7 @@ export const settings = {
     database: 'Database',
     preflight: 'Dependencies',
     gitSync: 'Git Sync',
+    channels: 'IM channels',
   },
   // agentServers: the Agent Server settings sub-page (the form modal +
   // the per-server card with check / install / edit / delete actions).

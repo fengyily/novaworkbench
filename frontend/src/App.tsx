@@ -23,6 +23,7 @@ import SettingsPreflight from './pages/SettingsPreflight';
 import SettingsUsers from './pages/SettingsUsers';
 import SettingsACLRoles from './pages/SettingsACLRoles';
 import SettingsSkills from './pages/SettingsSkills';
+import SettingsChannels from './pages/SettingsChannels';
 import KnowledgePage from './pages/KnowledgePage';
 import KnowledgeViewPage from './pages/KnowledgeViewPage';
 import CodeReviewViewPage from './pages/CodeReviewViewPage';
@@ -140,6 +141,7 @@ export default function App() {
               <Route path="git-sync" element={<SettingsGitSync />} />
               <Route path="database" element={<SettingsDatabase />} />
               <Route path="preflight" element={<SettingsPreflight />} />
+              <Route path="channels" element={<SettingsChannels />} />
             </Route>
           </Route>
         </Routes>

@@ -4673,3 +4673,159 @@ export const jobsApi = {
   // streamUrl — the single multiplexed SSE endpoint.
   streamUrl: () => '/api/jobs/stream',
 };
+
+// ── IM 频道（Slack / 飞书）──────────────────────────────────────────────────
+// 设置 → IM 频道。Inbound is pull-based (no public URL needed): the backend
+// polls each bound chat, triages messages, creates requirements and replies in
+// the message thread. The credential is never returned — only auth_value_set.
+
+export type IMChannelKind = 'slack' | 'feishu';
+export type IMTriggerMode = 'mention' | 'keyword' | 'all';
+/** P0 supports create_only / immediate only — scheduled is rejected server-side. */
+export type IMLaunchMode = 'create_only' | 'immediate';
+
+export interface IMChannel {
+  id: string;
+  kind: IMChannelKind;
+  name: string;
+  app_id: string;
+  base_url: string;
+  /** True when a credential is configured; the plaintext is never returned. */
+  auth_value_set: boolean;
+  bot_user_id: string;
+  bot_name: string;
+  /** unknown | ready | error */
+  status: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IMBinding {
+  id: string;
+  channel_id: string;
+  project_id: string;
+  chat_id: string;
+  chat_name: string;
+  trigger_mode: IMTriggerMode;
+  keywords: string;
+  allowed_authors: string;
+  launch_mode: IMLaunchMode;
+  skip_design: boolean;
+  design_model: string;
+  design_claude_config_id: string;
+  design_agent_server_id: string;
+  coding_model: string;
+  coding_claude_config_id: string;
+  coding_agent_server_id: string;
+  effort: string;
+  coding_effort: string;
+  auto_push: boolean;
+  require_confirm: boolean;
+  max_concurrent_launches: number;
+  cursor: string;
+  poll_seconds: number;
+  active: boolean;
+  last_run_at?: string | null;
+  last_status: string;
+  last_error: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IMMessage {
+  id: string;
+  binding_id: string;
+  channel_id: string;
+  external_msg_id: string;
+  thread_id: string;
+  author_id: string;
+  author_name: string;
+  text: string;
+  mentions_bot: boolean;
+  /** pending | processing | awaiting_confirm | queued | done | failed | ignored | cancelled */
+  status: string;
+  intent: string;
+  requirement_id: string;
+  reply_text: string;
+  attempts: number;
+  next_attempt_at?: string | null;
+  notified_status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IMBindingTestItem {
+  external_msg_id: string;
+  author_id: string;
+  author_name: string;
+  text: string;
+  passed_gate: boolean;
+  intent: string;
+  suggested_title: string;
+  timestamp: string;
+}
+
+export interface IMChat {
+  id: string;
+  name: string;
+  type: string;
+}
+
+/** Create / update body. `auth_value` omitted on update keeps the stored one. */
+export interface IMChannelUpsertReq {
+  kind: IMChannelKind;
+  name: string;
+  app_id: string;
+  base_url: string;
+  auth_value?: string;
+  active: boolean;
+}
+
+export interface IMBindingUpsertReq {
+  project_id: string;
+  chat_id: string;
+  chat_name: string;
+  trigger_mode: IMTriggerMode;
+  keywords: string;
+  allowed_authors: string;
+  launch_mode: IMLaunchMode;
+  skip_design: boolean;
+  design_model: string;
+  design_claude_config_id: string;
+  design_agent_server_id: string;
+  coding_model: string;
+  coding_claude_config_id: string;
+  coding_agent_server_id: string;
+  effort: string;
+  coding_effort: string;
+  auto_push: boolean;
+  require_confirm: boolean;
+  max_concurrent_launches: number;
+  poll_seconds: number;
+  active: boolean;
+}
+
+export const channelApi = {
+  list: () => api.get<{ items: IMChannel[] }>('/api/settings/channels'),
+  get: (id: string) => api.get<IMChannel>(`/api/settings/channels/${id}`),
+  create: (data: IMChannelUpsertReq) => api.post<IMChannel>('/api/settings/channels', data),
+  update: (id: string, data: IMChannelUpsertReq) =>
+    api.put<IMChannel>(`/api/settings/channels/${id}`, data),
+  remove: (id: string) => api.delete<void>(`/api/settings/channels/${id}`),
+  verify: (id: string) => api.post<IMChannel>(`/api/settings/channels/${id}/verify`, {}),
+  chats: (id: string) => api.get<{ items: IMChat[] }>(`/api/settings/channels/${id}/chats`),
+  listBindings: (id: string) => api.get<{ items: IMBinding[] }>(`/api/settings/channels/${id}/bindings`),
+  createBinding: (id: string, data: IMBindingUpsertReq) =>
+    api.post<IMBinding>(`/api/settings/channels/${id}/bindings`, data),
+  updateBinding: (id: string, bid: string, data: IMBindingUpsertReq) =>
+    api.put<IMBinding>(`/api/settings/channels/${id}/bindings/${bid}`, data),
+  removeBinding: (id: string, bid: string) =>
+    api.delete<void>(`/api/settings/channels/${id}/bindings/${bid}`),
+  testBinding: (id: string, bid: string) =>
+    api.post<{ items: IMBindingTestItem[] }>(`/api/settings/channels/${id}/bindings/${bid}/test`, {}),
+  messages: (id: string, status = '') =>
+    api.get<{ items: IMMessage[] }>(
+      `/api/settings/channels/${id}/messages${status ? `?status=${encodeURIComponent(status)}` : ''}`,
+    ),
+};

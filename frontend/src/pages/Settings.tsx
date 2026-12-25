@@ -29,6 +29,9 @@ const settingsTabs = [
   { to: '/settings/git-sync', labelKey: 'settings.tabs.gitSync', permission: 'setting.llm' },
   { to: '/settings/database', labelKey: 'settings.tabs.database', permission: 'setting.database' },
   { to: '/settings/preflight', labelKey: 'settings.tabs.preflight', permission: 'setting.preflight' },
+  // IM 频道（Slack / 飞书）— admin-only: a binding can create requirements and
+  // dispatch coding runs from untrusted chat messages.
+  { to: '/settings/channels', labelKey: 'settings.tabs.channels', permission: 'setting.channels' },
 ];
 
 export default function Settings() {

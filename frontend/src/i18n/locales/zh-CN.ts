@@ -21,6 +21,7 @@ import components from './modules/components';
 import { claudeDoc } from './modules/claudeDoc';
 import { crossRequirements } from './modules/crossRequirements';
 import jobs from './modules/jobs';
+import channels from './modules/channels';
 
 
 const zhCN = {
@@ -43,6 +44,7 @@ const zhCN = {
   claudeDoc,
   crossRequirements,
   jobs,
+  channels,
 
   components,
 };

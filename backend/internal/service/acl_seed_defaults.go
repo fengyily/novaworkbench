@@ -27,6 +27,10 @@ func DefaultPermissions() []model.Permission {
 		{ID: "perm_set_llm", Key: "setting.llm", Name: "直连 LLM", Module: "setting", SortOrder: 25},
 		{ID: "perm_set_database", Key: "setting.database", Name: "数据库", Module: "setting", SortOrder: 26},
 		{ID: "perm_set_preflight", Key: "setting.preflight", Name: "环境依赖", Module: "setting", SortOrder: 27},
+		// IM 频道（Slack / 飞书）。Deliberately admin-only: a channel binding
+		// can create requirements and dispatch coding runs from chat messages,
+		// so it is an operator-level capability, not a developer one.
+		{ID: "perm_set_channels", Key: "setting.channels", Name: "IM 频道", Module: "setting", SortOrder: 28},
 
 		{ID: "perm_action_fs_browse", Key: "fs.browse", Name: "文件系统浏览（项目目录与 ~/workspace）", Module: "action", SortOrder: 30},
 		{ID: "perm_cross_requirement_manage", Key: "cross_requirement.manage", Name: "跨项目需求管理（创建/编辑/拆分/阶段验证）", Module: "action", SortOrder: 31},
