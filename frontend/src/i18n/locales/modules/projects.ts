@@ -141,6 +141,7 @@ export const projects = {
       usage: 'Token 用量',
       weekly: '周报',
       claudeDoc: '项目 CLAUDE.md',
+      code: '代码',
     },
     activeSuffix: ' ●',
     // Overview — basic info edit form.
@@ -599,6 +600,24 @@ export const projects = {
     fabLabel: '新建需求',
     // Knowledge modal close button.
     modalClose: '×',
+  },
+  // ProjectCodeBrowser page — read-only GitHub-style code / document browsing.
+  code: {
+    title: '代码浏览',
+    colName: '名称',
+    colSize: '大小',
+    colModified: '修改时间',
+    emptyDir: '此目录为空',
+    binary: '二进制文件，无法预览',
+    tooLarge: '文件过大（{{size}}），无法预览',
+    lines: '{{count}} 行',
+    preview: '预览',
+    source: '源码',
+    truncated: '目录条目过多，仅显示前 {{count}} 项',
+    notFound: '文件或目录不存在',
+    notAllowed: '无权访问该路径',
+    loadFailed: '加载失败：{{msg}}',
+    retry: '重试',
   },
 } as const;
 

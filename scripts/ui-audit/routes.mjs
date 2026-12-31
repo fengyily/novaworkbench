@@ -21,6 +21,7 @@ export const ROUTE_SNAPSHOT = [
   '/projects/add',
   '/projects',
   '/projects/:id',
+  '/projects/:id/code/*',
   '/projects/:id/issue-monitor',
   '/reviews/:id',
   '/requirements',
@@ -85,6 +86,7 @@ export const STATIC_ROUTES = [
 /** Dynamic routes: how to discover a concrete id for each. */
 export const DYNAMIC_ROUTES = [
   { path: '/projects/:id', name: 'project-detail', group: 'core', needs: 'project' },
+  { path: '/projects/:id/code', name: 'project-code', group: 'core', needs: 'project' },
   { path: '/projects/:id/issue-monitor', name: 'project-issue-monitor', group: 'core', needs: 'project' },
   { path: '/requirements/:id', name: 'requirement-detail', group: 'core', needs: 'requirement' },
   { path: '/cross-requirements/:id', name: 'cross-requirement-detail', group: 'core', needs: 'cross_requirement' },

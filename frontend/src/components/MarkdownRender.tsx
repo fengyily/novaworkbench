@@ -71,7 +71,10 @@ function postProcessMermaidSvg(raw: string): string {
 
 // MermaidCode — react-markdown 的 code 组件 override。识别 ```mermaid 块，渲
 // 染为内联 SVG；其他语言走默认 <code>；`inline`（行内 `code`）始终走默认 <code>。
-function MermaidCode(props: {
+//
+// 导出是为了让调用方能识别它：MarkdownRender 默认把 `code` 覆盖成这个组件，
+// 所以 `pre` 收到的子元素 type 是 MermaidCode 而不是字符串 'code'。
+export function MermaidCode(props: {
   inline?: boolean;
   className?: string;
   children?: React.ReactNode;
@@ -288,10 +291,12 @@ function ImageFigure({
 // the bytes via authedFetch, then hand the resulting blob: URL to the element.
 //
 // The collection list must cover every attachment owner the app has:
-// requirements (req_*), code-reviews (crv_*) and cross-requirements (xreq_*).
-// A missing one renders as a broken-image icon rather than an error.
+// requirements (req_*), code-reviews (crv_*) and cross-requirements (xreq_*),
+// plus the project code browser's /raw endpoint (images referenced by a
+// Markdown file inside a project). A missing one renders as a broken-image
+// icon rather than an error.
 function isAuthedImageUrl(url: string): boolean {
-  return /\/api\/(requirements|code-reviews|cross-requirements)\/[^/]+\/attachments\/[^/]+\/content(\?.*)?$/.test(url);
+  return /\/api\/(requirements|code-reviews|cross-requirements|projects)\/[^/]+\/(attachments\/[^/]+\/content|raw)(\?.*)?$/.test(url);
 }
 
 function useAuthedImage(origSrc: string | undefined): string | undefined {
@@ -324,7 +329,10 @@ function useAuthedImage(origSrc: string | undefined): string | undefined {
   return blobUrl;
 }
 
-function ZoomableImage(props: {
+// Exported so the project code browser can reuse the exact same authed-fetch +
+// click-to-zoom behaviour for images referenced from a project's Markdown
+// files (it resolves relative srcs to /api/projects/{id}/raw first).
+export function ZoomableImage(props: {
   src?: string;
   alt?: string;
   title?: string;

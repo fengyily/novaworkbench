@@ -142,6 +142,7 @@ export const projects = {
       usage: 'Token usage',
       weekly: 'Weekly report',
       claudeDoc: 'Project CLAUDE.md',
+      code: 'Code',
     },
     activeSuffix: ' ●',
     basicTitle: 'Basic info',
@@ -594,6 +595,24 @@ export const projects = {
     usageInputFootnote: 'Input = direct + cache read + cache creation. Only completed calls are counted.',
     fabLabel: 'New requirement',
     modalClose: '×',
+  },
+  // ProjectCodeBrowser page — read-only GitHub-style code / document browsing.
+  code: {
+    title: 'Code browser',
+    colName: 'Name',
+    colSize: 'Size',
+    colModified: 'Modified',
+    emptyDir: 'This directory is empty',
+    binary: 'Binary file, cannot be previewed',
+    tooLarge: 'File is too large ({{size}}) to preview',
+    lines: '{{count}} lines',
+    preview: 'Preview',
+    source: 'Source',
+    truncated: 'Too many entries, showing the first {{count}}',
+    notFound: 'File or directory not found',
+    notAllowed: 'You do not have access to this path',
+    loadFailed: 'Failed to load: {{msg}}',
+    retry: 'Retry',
   },
 } as const;
 

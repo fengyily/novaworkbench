@@ -8,6 +8,7 @@ export const errors = {
   PROJECT_NOT_FOUND: 'Project not found or already deleted',
   TOKEN_NOT_FOUND: 'Token not found or already deleted',
   PATH_NOT_FOUND: 'Project local path is missing — fix it in project settings or re-import the repository',
+  PATH_NOT_ALLOWED: 'You do not have access to this path',
   BAD_REQUEST: 'Malformed request',
   MISSING_FIELDS: 'Missing required fields',
   INVALID: 'Invalid parameter',

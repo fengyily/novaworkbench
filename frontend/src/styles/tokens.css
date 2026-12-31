@@ -261,6 +261,22 @@
   /* Mobile chrome height — 0 on desktop, set inside the mobile media query. */
   --tabbar-h: 0px;
 
+  /* ── Syntax highlighting (theme independent) ──────────────────────────
+     Aliases only — every one of these points at a semantic token that both
+     themes define, so syntax colours follow dark / light and no new colour
+     value is introduced. styles/code-syntax.css maps hljs-* classes onto
+     these instead of importing a third-party theme stylesheet. */
+  --syn-keyword: var(--aux-violet);
+  --syn-string: var(--tone-ok-deep);
+  --syn-number: var(--tone-live-deep);
+  --syn-comment: var(--text-3);
+  --syn-title: var(--brand);
+  --syn-type: var(--aux-teal);
+  --syn-attr: var(--brand-deep);
+  --syn-meta: var(--text-2);
+  --syn-add: var(--diff-add-text);
+  --syn-del: var(--diff-del-text);
+
   /* ── Legacy aliases ──────────────────────────────────────────────────
      Kept so the existing ~2.7k var() call sites resolve to the semantic
      layer instead of drifting. New code should use the semantic names. */

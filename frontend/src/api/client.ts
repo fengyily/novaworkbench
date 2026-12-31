@@ -153,6 +153,46 @@ export const api = {
     request<T>(path, { method: 'POST', body: formData }),
 };
 
+// ── Project code browser (read-only) ────────────────────────────────────
+// GET /api/projects/{id}/tree | /blob | /raw — see handler/project_code.go.
+export interface CodeTreeEntry {
+  name: string;
+  /** Relative to the project root, '/' separated. */
+  path: string;
+  type: 'dir' | 'file';
+  size: number;
+  /** RFC3339 timestamp. */
+  mod_time: string;
+}
+export interface CodeTree {
+  path: string;
+  entries: CodeTreeEntry[];
+  truncated: boolean;
+}
+export interface CodeBlob {
+  path: string;
+  name: string;
+  size: number;
+  is_binary: boolean;
+  too_large: boolean;
+  content: string;
+  line_count: number;
+}
+
+export const projectCodeApi = {
+  tree: (id: string, path: string, includeIgnored = false) =>
+    api.get<CodeTree>(
+      `/api/projects/${id}/tree?path=${encodeURIComponent(path)}${includeIgnored ? '&include_ignored=1' : ''}`,
+    ),
+  blob: (id: string, path: string) =>
+    api.get<CodeBlob>(`/api/projects/${id}/blob?path=${encodeURIComponent(path)}`),
+  // Raw bytes cannot go through api.get (it parses the JSON envelope), so the
+  // page builds the URL and fetches it through MarkdownRender's authed-image
+  // path, which turns it into a blob: URL.
+  rawUrl: (id: string, path: string) =>
+    `${API_BASE}/api/projects/${id}/raw?path=${encodeURIComponent(path)}`,
+};
+
 // API endpoints
 export interface Project {
   id: string;

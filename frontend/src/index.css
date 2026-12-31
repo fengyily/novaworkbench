@@ -2177,6 +2177,45 @@ body {
   .page-actions { width: 100%; }
 }
 
+/* ── Detail tabs (ProjectTabs: project detail + code browser) ───────────
+   The row mixes <button> (in-page tabs) and <a> (the 代码 route). A button
+   does not inherit font-family / line-height and an anchor carries the UA
+   underline, so without the explicit values below the link tab renders in
+   a different font and underlined — the row read as two components. */
+.detail-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid var(--color-border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.detail-tabs::-webkit-scrollbar { display: none; }
+.tab-btn {
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tab-btn:hover { color: var(--color-text); }
+.tab-btn.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.tab-content { min-height: 120px; }
+
 /* ── Panel ─────────────────────────────────────────────────────────────── */
 .panel {
   background: var(--surface);

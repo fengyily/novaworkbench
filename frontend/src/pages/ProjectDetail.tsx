@@ -35,8 +35,10 @@ import './ProjectDetail.css';
 import './KnowledgePage.css';
 import { errorMessage as errMsg } from '../utils/errMsg';
 import { Breadcrumb } from '../components/Breadcrumb';
+import ProjectTabs from '../components/ProjectTabs';
+import { isProjectTab, type ProjectTab } from '../utils/projectTabs';
 
-type Tab = 'overview' | 'knowledge' | 'run' | 'requirements' | 'review' | 'weekly' | 'usage' | 'issueMonitor' | 'claudeDoc';
+type Tab = ProjectTab;
 
 // Columns the requirements table allows the user to sort by clicking the
 // header. Each value maps to one logical comparator in `compareRequirements`
@@ -447,9 +449,12 @@ export default function ProjectDetail() {
 
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
-  // `?tab=review` lets the Review detail page return to the Review tab.
-  const [tab, setTab] = useState<Tab>(() =>
-    new URLSearchParams(window.location.search).get('tab') === 'review' ? 'review' : 'requirements');
+  // `?tab=<name>` lets another surface return to a specific tab: the Review
+  // detail page comes back to Review, the code browser to the tab it left.
+  const [tab, setTab] = useState<Tab>(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    return isProjectTab(wanted) ? wanted : 'requirements';
+  });
 
   // Run tab
   const [runStatus, setRunStatus] = useState<RunStatus | null>(null);
@@ -2105,31 +2110,15 @@ export default function ProjectDetail() {
       </div>
       <p className="detail-path"><code>{project.local_path}</code></p>
 
-      <div className="detail-tabs">
-        <button className={`tab-btn${tab === 'overview' ? ' active' : ''}`} onClick={() => setTab('overview')}>{t('projects.detail.tabs.overview')}</button>
-        <button className={`tab-btn${tab === 'knowledge' ? ' active' : ''}`} onClick={() => setTab('knowledge')}>{t('projects.detail.tabs.knowledge')}</button>
-        <button className={`tab-btn${tab === 'run' ? ' active' : ''}`} onClick={() => setTab('run')}>
-          {t('projects.detail.tabs.run')}{isRunning ? t('projects.detail.activeSuffix') : ''}
-        </button>
-        <button className={`tab-btn${tab === 'requirements' ? ' active' : ''}`} onClick={() => { setTab('requirements'); setReqPage(1); }}>
-          {t('projects.detail.tabs.requirements')}
-        </button>
-        <button className={`tab-btn${tab === 'review' ? ' active' : ''}`} onClick={() => setTab('review')}>
-          {t('projects.detail.tabs.review')}
-        </button>
-        <button className={`tab-btn${tab === 'usage' ? ' active' : ''}`} onClick={() => setTab('usage')}>
-          {t('projects.detail.tabs.usage')}
-        </button>
-        <button className={`tab-btn${tab === 'weekly' ? ' active' : ''}`} onClick={() => setTab('weekly')}>
-          {t('projects.detail.tabs.weekly')}
-        </button>
-        <button className={`tab-btn${tab === 'issueMonitor' ? ' active' : ''}`} onClick={() => setTab('issueMonitor')}>
-          {t('settings.issueMonitor.title')}
-        </button>
-        <button className={`tab-btn${tab === 'claudeDoc' ? ' active' : ''}`} onClick={() => setTab('claudeDoc')}>
-          {t('projects.detail.tabs.claudeDoc')}
-        </button>
-      </div>
+      <ProjectTabs
+        projectId={id ?? ''}
+        active={tab}
+        runActive={isRunning}
+        onSelect={(next) => {
+          setTab(next);
+          if (next === 'requirements') setReqPage(1);
+        }}
+      />
 
       {/* ── Overview ── */}
       {tab === 'overview' && (

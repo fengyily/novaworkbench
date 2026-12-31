@@ -280,6 +280,8 @@ func main() {
 
 	// Handlers
 	projectH := handler.NewProjectHandler(projectSvc, scannerSvc)
+	// Read-only GitHub-style code / document browser over projects.local_path.
+	codeH := handler.NewProjectCodeHandler(projectSvc)
 	healthH := handler.NewHealthHandler(pfRegistry)
 	dashboardH := handler.NewDashboardHandler(projectSvc)
 	// LocalPathProvider returns every active project's local_path so the FS
@@ -685,6 +687,15 @@ func main() {
 	mux.HandleFunc("POST /api/projects/{id}/restore", middleware.RequirePermission(aclSvc, "project.manage")(http.HandlerFunc(projectH.Restore)).ServeHTTP)
 	mux.HandleFunc("DELETE /api/projects/{id}/purge", middleware.RequirePermission(aclSvc, "project.manage")(http.HandlerFunc(projectH.Purge)).ServeHTTP)
 	mux.HandleFunc("POST /api/projects/{id}/scan", scannerH.Scan)
+
+	// Read-only code / document browser (handler/project_code.go). Guarded by
+	// the project isolation check inside authorizeProject, not by
+	// RequirePermission("fs.browse") — that permission belongs to the
+	// cross-project directory picker and would lock viewer out of the code of
+	// projects it can already read requirements for.
+	mux.HandleFunc("GET /api/projects/{id}/tree", codeH.Tree)
+	mux.HandleFunc("GET /api/projects/{id}/blob", codeH.Blob)
+	mux.HandleFunc("GET /api/projects/{id}/raw", codeH.Raw)
 
 	// Issue-monitor (v0.5.x GitHub-only). Five routes:
 	//   GET    /api/projects/{id}/issue-monitor       → fetch config (404)

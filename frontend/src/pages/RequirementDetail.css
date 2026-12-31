@@ -268,36 +268,8 @@
   mask-image: linear-gradient(180deg, #000 60%, transparent 100%);
 }
 
-/* Tabs */
-.detail-tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 16px;
-  border-bottom: 2px solid var(--color-border);
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-.detail-tabs::-webkit-scrollbar { display: none; }
-.tab-btn {
-  padding: 8px 16px;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
-}
-.tab-btn:hover { color: var(--color-text); }
-.tab-btn.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-}
-
-.tab-content { min-height: 120px; }
+/* Tabs — `.detail-tabs` / `.tab-btn` / `.tab-content` are shared with the
+   project detail page and the code browser; they live in index.css. */
 
 .tab-empty {
   padding: 32px 20px;
