@@ -113,7 +113,7 @@ func (h *ProjectCodeHandler) Raw(w http.ResponseWriter, r *http.Request) {
 	}
 	rel := r.URL.Query().Get("path")
 
-	full, err := resolveInRoot(p.LocalPath, rel)
+	full, resolvedRel, err := resolveInRootRel(p.LocalPath, rel)
 	if err != nil {
 		writeCodeFSError(w, err)
 		return
@@ -128,8 +128,10 @@ func (h *ProjectCodeHandler) Raw(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Same ordering as readBlob: after we know the path is an existing regular
-	// file, before anything about its size or type is revealed.
-	if err := ensureNotIgnored(p.LocalPath, rel, includeIgnoredRequested(r)); err != nil {
+	// file, before anything about its size or type is revealed. Both the
+	// literal and the symlink-resolved spelling are checked, so a link cannot
+	// be used to read an ignored file through a path git does not ignore.
+	if err := ensureNotIgnoredResolved(p.LocalPath, rel, resolvedRel, includeIgnoredRequested(r)); err != nil {
 		writeCodeFSError(w, err)
 		return
 	}

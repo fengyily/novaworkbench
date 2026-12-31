@@ -14,9 +14,11 @@
 //     GitHub does not expose it either);
 //   - the final path is symlink-resolved and re-checked with isUnderAnyRoot,
 //     which is what catches a link inside the project pointing at ~/.ssh;
-//   - content reads (readBlob, and /raw via ensureNotIgnored) refuse paths git
-//     ignores, so the files the listing hides are not readable through the
-//     content endpoints.
+//   - content reads (readBlob, and /raw via ensureNotIgnoredResolved) refuse
+//     paths git ignores, so the files the listing hides are not readable
+//     through the content endpoints. The check runs on BOTH the literal and
+//     the symlink-resolved spelling, so "docs/logo.png -> ../.env" cannot be
+//     used to read an ignored file through a path git does not ignore.
 //
 // All limits are deliberately GitHub-ish: 1 MiB per blob, 2000 entries per
 // directory, an 8 KB binary sniff window.
@@ -100,50 +102,64 @@ func normRel(rel string) string {
 
 // resolveInRoot turns (project root, relative path) into an absolute path that
 // is guaranteed to sit inside the root, or returns one of the sentinel errors.
+// It is resolveInRootRel without the second return value.
+func resolveInRoot(root, rel string) (string, error) {
+	full, _, err := resolveInRootRel(root, rel)
+	return full, err
+}
+
+// resolveInRootRel is resolveInRoot plus the root-relative spelling of the
+// RESOLVED path.
+//
+// The two can differ: for "docs/logo.png" backed by a symlink to "../.env" the
+// literal path is docs/logo.png while the resolved one is .env. Any check that
+// must reason about the bytes we are about to read (the gitignore filter in
+// particular) has to look at the resolved spelling, because git only ever
+// answers about the path it is given.
 //
 // Order matters: lexical rejection first (cheap, and it keeps us from ever
 // handing a traversal to the filesystem), then symlink resolution, then the
 // containment re-check on the RESOLVED path.
-func resolveInRoot(root, rel string) (string, error) {
+func resolveInRootRel(root, rel string) (string, string, error) {
 	if strings.TrimSpace(root) == "" {
-		return "", errRootMissing
+		return "", "", errRootMissing
 	}
 	// NUL bytes can confuse exec and path handling downstream.
 	if strings.ContainsRune(rel, 0) {
-		return "", errPathNotAllowed
+		return "", "", errPathNotAllowed
 	}
 	if filepath.IsAbs(rel) {
-		return "", errPathNotAllowed
+		return "", "", errPathNotAllowed
 	}
 	// Windows drive-relative form ("C:foo") is not IsAbs on POSIX, so reject it
 	// explicitly — it must never be interpreted as a project-relative path.
 	if len(rel) >= 2 && rel[1] == ':' {
-		return "", errPathNotAllowed
+		return "", "", errPathNotAllowed
 	}
 
 	clean := filepath.Clean(filepath.FromSlash(rel))
 	if clean == ".." || strings.HasPrefix(clean, ".."+string(os.PathSeparator)) {
-		return "", errPathNotAllowed
+		return "", "", errPathNotAllowed
 	}
 	// Reject ".git" in ANY segment, not just the first: a submodule's .git is a
 	// file inside the tree, and on a case-insensitive filesystem ".GIT" is the
 	// same directory. The comparison is case-folded for the same reason.
 	for _, seg := range strings.Split(filepath.ToSlash(clean), "/") {
 		if strings.EqualFold(seg, ".git") {
-			return "", errPathNotAllowed
+			return "", "", errPathNotAllowed
 		}
 	}
 
 	resolvedRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
-		return "", errRootMissing
+		return "", "", errRootMissing
 	}
 	resolvedRoot = filepath.Clean(resolvedRoot)
 
 	join := filepath.Join(resolvedRoot, clean)
 	resolved, err := filepath.EvalSymlinks(join)
 	if err != nil {
-		return "", errPathNotFound
+		return "", "", errPathNotFound
 	}
 	resolved = filepath.Clean(resolved)
 
@@ -151,16 +167,24 @@ func resolveInRoot(root, rel string) (string, error) {
 	// symlinks) must still be the root or below it. This is what stops
 	// <root>/link -> /etc from being read.
 	if !isUnderAnyRoot(resolved, []string{resolvedRoot}) {
-		return "", errPathNotAllowed
+		return "", "", errPathNotAllowed
 	}
-	return resolved, nil
+	// Containment already guarantees resolved is at or below resolvedRoot, so
+	// Rel cannot fail in a way that matters; treat any error as "not allowed"
+	// rather than returning a path we cannot describe relative to the root.
+	resolvedRel, err := filepath.Rel(resolvedRoot, resolved)
+	if err != nil {
+		return "", "", errPathNotAllowed
+	}
+	return resolved, normRel(resolvedRel), nil
 }
 
 // listTree lists the direct children of root/rel.
 //
 // Directories sort before files; within a group the order is case-insensitive
 // by name. Entries that cannot be shown safely are dropped rather than
-// reported: a symlink pointing outside the project is simply not listed.
+// reported: a symlink pointing outside the project, or one whose target git
+// ignores, is simply not listed.
 func listTree(root, rel string, includeIgnored bool) (*TreeResult, error) {
 	dir, err := resolveInRoot(root, rel)
 	if err != nil {
@@ -193,8 +217,15 @@ func listTree(root, rel string, includeIgnored bool) (*TreeResult, error) {
 		st := info
 		if info.Mode()&os.ModeSymlink != 0 {
 			// Follow it only if the target is still inside the project.
-			resolved, rerr := resolveInRoot(root, childRel)
+			resolved, resolvedRel, rerr := resolveInRootRel(root, childRel)
 			if rerr != nil {
+				continue
+			}
+			// A link whose target git ignores is not a browsable entry either:
+			// listing it would advertise a path to content the blob/raw
+			// endpoints refuse, and it would reveal the target's existence.
+			// (The literal path is filtered by the batch check-ignore below.)
+			if !includeIgnored && resolvedRel != "" && len(gitIgnored(root, []string{resolvedRel})) > 0 {
 				continue
 			}
 			st, err = os.Stat(resolved)
@@ -296,6 +327,26 @@ func ensureNotIgnored(root, rel string, includeIgnored bool) error {
 	return nil
 }
 
+// ensureNotIgnoredResolved enforces the ignore rules on BOTH spellings of a
+// request: the literal path the caller asked for, and the path it resolves to
+// after symlinks are followed (see resolveInRootRel).
+//
+// Both are needed. The literal one keeps a hidden entry hidden even when its
+// target is not ignored. The resolved one closes the hole a symlink opens:
+// "docs/logo.png -> ../.env" is itself not matched by any pattern, so
+// check-ignore on the literal path answers "not ignored" and the reader would
+// happily hand out the credentials behind it. Checking the resolved spelling
+// asks git about the file whose bytes we are actually about to read.
+func ensureNotIgnoredResolved(root, rel, resolvedRel string, includeIgnored bool) error {
+	if err := ensureNotIgnored(root, rel, includeIgnored); err != nil {
+		return err
+	}
+	if normRel(rel) == resolvedRel {
+		return nil
+	}
+	return ensureNotIgnored(root, resolvedRel, includeIgnored)
+}
+
 // readBlob reads one file. Oversized and binary files come back flagged with
 // an empty Content rather than as an error — the UI renders a placeholder for
 // them, which is exactly what GitHub does.
@@ -303,7 +354,7 @@ func ensureNotIgnored(root, rel string, includeIgnored bool) error {
 // Git-ignored files are refused with errPathNotAllowed unless includeIgnored
 // is set; see ensureNotIgnored.
 func readBlob(root, rel string, includeIgnored bool) (*BlobResult, error) {
-	full, err := resolveInRoot(root, rel)
+	full, resolvedRel, err := resolveInRootRel(root, rel)
 	if err != nil {
 		return nil, err
 	}
@@ -316,8 +367,10 @@ func readBlob(root, rel string, includeIgnored bool) (*BlobResult, error) {
 	}
 	// Checked only once the path is known to exist and be a regular file, so a
 	// missing path still reports 404 instead of leaking ignore status, and
-	// before any size handling so an ignored file reveals nothing at all.
-	if err := ensureNotIgnored(root, rel, includeIgnored); err != nil {
+	// before any size handling so an ignored file reveals nothing at all. The
+	// resolved spelling is checked as well, so a symlink cannot be used to read
+	// an ignored file through a path git does not consider ignored.
+	if err := ensureNotIgnoredResolved(root, rel, resolvedRel, includeIgnored); err != nil {
 		return nil, err
 	}
 

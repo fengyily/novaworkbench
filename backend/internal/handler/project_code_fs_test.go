@@ -448,3 +448,85 @@ func TestProjectCodeReadBlobRefusesIgnoredFiles(t *testing.T) {
 		t.Errorf("readBlob(tracked sub/key.pem) = %v, want it readable", err)
 	}
 }
+
+// A symlink inside the project may point at a git-ignored file. The literal
+// path is not matched by any pattern, so check-ignore answers "not ignored" —
+// the filter must also be applied to the path the link resolves to, otherwise
+// the ignored credentials behind it are readable and listable.
+func TestProjectCodeSymlinkToIgnoredFileIsBlocked(t *testing.T) {
+	root := t.TempDir()
+	if !initGitRepo(t, root) {
+		t.Skip("git not available")
+	}
+
+	mustWrite(t, filepath.Join(root, ".gitignore"), []byte(".env\nsecrets/\n"))
+	mustWrite(t, filepath.Join(root, ".env"), []byte("TOKEN=secret\n"))
+	mustWrite(t, filepath.Join(root, "secrets", "key.pem"), []byte("key"))
+	mustWrite(t, filepath.Join(root, "keep.txt"), []byte("keep"))
+	mustWrite(t, filepath.Join(root, "docs", "readme.md"), []byte("doc"))
+
+	links := map[string]string{
+		"docs/logo.png": "../.env",
+		"docs/key.pem":  "../secrets/key.pem",
+	}
+	for name, target := range links {
+		if err := os.Symlink(target, filepath.Join(root, filepath.FromSlash(name))); err != nil {
+			t.Skipf("symlink not supported: %v", err)
+		}
+	}
+
+	// Sanity: git does not report the literal link paths as ignored, which is
+	// exactly why the resolved path has to be checked as well.
+	if got := gitIgnored(root, []string{"docs/logo.png", "docs/key.pem"}); len(got) != 0 {
+		t.Fatalf("literal link paths reported as ignored (%v); test premise broken", got)
+	}
+
+	for _, rel := range []string{"docs/logo.png", "docs/key.pem"} {
+		if _, err := readBlob(root, rel, false); !errors.Is(err, errPathNotAllowed) {
+			t.Errorf("readBlob(%q, false) = %v, want errPathNotAllowed", rel, err)
+		}
+		// The privileged opt-in still works.
+		if _, err := readBlob(root, rel, true); err != nil {
+			t.Errorf("readBlob(%q, true) = %v, want it readable", rel, err)
+		}
+	}
+
+	// The listing must not advertise the link as a visible entry either.
+	res, err := listTree(root, "docs", false)
+	if err != nil {
+		t.Fatalf("listTree: %v", err)
+	}
+	names := map[string]bool{}
+	for _, e := range res.Entries {
+		names[e.Name] = true
+	}
+	if names["logo.png"] || names["key.pem"] {
+		t.Errorf("symlinks to ignored files leaked into the listing: %v", names)
+	}
+	if !names["readme.md"] {
+		t.Errorf("readme.md missing from the listing: %v", names)
+	}
+
+	// A link to a file git does not ignore stays browsable.
+	if err := os.Symlink("../keep.txt", filepath.Join(root, "docs", "alias.txt")); err != nil {
+		t.Skipf("symlink not supported: %v", err)
+	}
+	res, err = listTree(root, "docs", false)
+	if err != nil {
+		t.Fatalf("listTree: %v", err)
+	}
+	names = map[string]bool{}
+	for _, e := range res.Entries {
+		names[e.Name] = true
+	}
+	if !names["alias.txt"] {
+		t.Errorf("symlink to a non-ignored file must stay listed: %v", names)
+	}
+	blob, err := readBlob(root, "docs/alias.txt", false)
+	if err != nil {
+		t.Fatalf("readBlob(docs/alias.txt): %v", err)
+	}
+	if blob.Content != "keep" {
+		t.Errorf("Content = %q, want keep", blob.Content)
+	}
+}
