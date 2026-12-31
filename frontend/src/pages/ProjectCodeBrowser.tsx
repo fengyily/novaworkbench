@@ -250,6 +250,11 @@ function CodeLink({
 
 // ── Page ─────────────────────────────────────────────────────────────────
 
+/** One fetched view: the response (or the failure) plus the request it answers. */
+type CodeView =
+  | { key: string; data: CodeTree | CodeBlob }
+  | { key: string; error: unknown };
+
 export default function ProjectCodeBrowser() {
   const { t } = useTranslation();
   const params = useParams();
@@ -258,40 +263,46 @@ export default function ProjectCodeBrowser() {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewSource = searchParams.get('view') === 'source';
 
-  const [data, setData] = useState<CodeTree | CodeBlob | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  // The response is stored together with the request key it answers, and is
+  // only read back when that key still matches the current URL. React renders
+  // BEFORE the effect that clears state runs, so right after a navigation the
+  // previous payload is still in state while `kind` / `path` already describe
+  // the new one: a tree response read as a blob has no `content`, a blob read
+  // as a tree has no `entries`, and either one crashed the whole page (blank
+  // until a hard refresh). Keying the state removes the mismatch by
+  // construction and also stops the old file flashing on a file → file jump.
   const [reloadTick, setReloadTick] = useState(0);
+  const key = [projectId, kind, path, reloadTick].join('\n');
+  const [view, setView] = useState<CodeView | null>(null);
   const [projectName, setProjectName] = useState('');
 
   const retry = useCallback(() => setReloadTick((n) => n + 1), []);
 
-  // Clear before fetching so a path change never shows the previous content.
   useEffect(() => {
     if (!projectId) return;
     let cancelled = false;
-    setData(null);
-    setError(null);
-    setLoading(true);
     const req =
       kind === 'blob'
         ? projectCodeApi.blob(projectId, path)
         : projectCodeApi.tree(projectId, path);
     req
       .then((res) => {
-        if (cancelled) return;
-        setData(res);
-        setLoading(false);
+        if (!cancelled) setView({ key, data: res });
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
-        setError(err);
-        setLoading(false);
+        if (!cancelled) setView({ key, error: err });
       });
     return () => {
       cancelled = true;
     };
-  }, [projectId, kind, path, reloadTick]);
+  }, [projectId, kind, path, reloadTick, key]);
+
+  // Derived, never stored: anything that does not answer the current request
+  // counts as "still loading", so no path change can show the previous content.
+  const current = view?.key === key ? view : null;
+  const loading = !!projectId && current === null;
+  const error = current && 'error' in current ? current.error : null;
+  const data = current && 'data' in current ? current.data : null;
 
   useEffect(() => {
     if (!projectId) return;
