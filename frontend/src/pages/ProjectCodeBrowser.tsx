@@ -109,6 +109,26 @@ function joinInProject(baseDir: string, rel: string): string | null {
   return out.join('/');
 }
 
+/**
+ * decodeRef turns a reference produced by mdast-util-to-hast back into a
+ * filesystem path segment list.
+ *
+ * The `image` / `link` handlers run every URL through `normalizeUri`, which
+ * percent-encodes spaces and non-ASCII characters (and keeps sequences that
+ * already look encoded). `rawUrl` / `encodePath` percent-encode again, so
+ * passing the value through untouched would double-encode it and the backend —
+ * which decodes the query only once — would look up the literal `%E6%9E%B6`
+ * string on disk. Decoding here restores the real filename; a malformed
+ * escape is kept verbatim, which round-trips correctly after re-encoding.
+ */
+function decodeRef(ref: string): string {
+  try {
+    return decodeURIComponent(ref);
+  } catch {
+    return ref;
+  }
+}
+
 /** isExternalRef reports whether a src/href points outside the project tree. */
 function isExternalRef(ref: string): boolean {
   return /^(https?:|data:|blob:|mailto:|tel:|#)/i.test(ref) || ref.startsWith('/');
@@ -164,7 +184,10 @@ function CodeImg({
   let resolved = src;
   if (!isExternalRef(src)) {
     // Strip any ?query / #fragment: /raw takes the path as its own query.
-    const clean = src.split('#')[0].split('?')[0];
+    // Splitting happens before decoding so an encoded `%3F` / `%23` in a
+    // filename is not mistaken for a delimiter.
+    const clean = decodeRef(src.split('#')[0].split('?')[0]);
+    if (clean.startsWith('/')) return null;
     const target = joinInProject(baseDir, clean);
     if (target === null) return null;
     resolved = projectCodeApi.rawUrl(projectId, target);
@@ -194,7 +217,17 @@ function CodeLink({
     );
   }
   const [filePart, hash] = href.split('#');
-  const target = joinInProject(baseDir, filePart.split('?')[0]);
+  // Decode before re-encoding (see decodeRef); an encoded leading slash would
+  // otherwise be treated as a project-relative path.
+  const clean = decodeRef(filePart.split('?')[0]);
+  if (clean.startsWith('/')) {
+    return (
+      <a href={href} title={title}>
+        {children}
+      </a>
+    );
+  }
+  const target = joinInProject(baseDir, clean);
   if (target === null) {
     return (
       <a href={href} title={title}>
