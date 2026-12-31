@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -35,6 +36,10 @@ import SchedulesPage from './pages/SchedulesPage';
 import CrossRequirementsList from './pages/CrossRequirementsList';
 import JobsBoard from './pages/JobsBoard';
 import CrossRequirementDetail from './pages/CrossRequirementDetail';
+
+// ProjectCodeBrowser is lazy so highlight.js stays out of the main bundle —
+// it is only needed once someone actually opens the code browser.
+const ProjectCodeBrowser = lazy(() => import('./pages/ProjectCodeBrowser'));
 
 // RequireAuth gates the authenticated app: while the session is being
 // restored it shows a minimal loader; once restored with no user it bounces
@@ -103,6 +108,10 @@ export default function App() {
             <Route path="projects/add" element={<AddProject />} />
             <Route path="projects" element={<ProjectsList />} />
             <Route path="projects/:id" element={<ProjectDetail />} />
+            {/* Read-only code / document browser. The splat carries
+                `tree/<path>` or `blob/<path>`, so a deep link opens the file
+                directly. */}
+            <Route path="projects/:id/code/*" element={<Suspense fallback={null}><ProjectCodeBrowser /></Suspense>} />
             {/* No second <Layout> here: the route already lives inside the
                 authenticated layout, so nesting one more rendered a second
                 top bar / sidebar / tab bar on this page. */}

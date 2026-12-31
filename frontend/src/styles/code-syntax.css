@@ -1,0 +1,139 @@
+/* code-syntax — highlight.js class → design token mapping.
+ *
+ * We deliberately do NOT import a highlight.js theme stylesheet: those ship
+ * hard-coded colours that (a) trip the ui-audit off-palette / hard-coded-token
+ * rules and (b) cannot follow our dark / light switch. Instead every hljs-*
+ * class points at a --syn-* alias declared in styles/tokens.css, which in turn
+ * references the existing theme tokens — so syntax colours switch with the
+ * theme and no new colour value is introduced anywhere.
+ *
+ * Everything is scoped under .code-syntax so nothing here can leak into a page
+ * that does not opt in.
+ */
+
+.code-syntax {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+/* ── Keywords ─────────────────────────────────────────────────────────── */
+.code-syntax .hljs-keyword,
+.code-syntax .hljs-selector-tag,
+.code-syntax .hljs-literal,
+.code-syntax .hljs-doctag,
+.code-syntax .hljs-template-tag {
+  color: var(--syn-keyword);
+}
+
+/* ── Strings ──────────────────────────────────────────────────────────── */
+.code-syntax .hljs-string,
+.code-syntax .hljs-regexp,
+.code-syntax .hljs-char.escape_,
+.code-syntax .hljs-addition {
+  color: var(--syn-string);
+}
+
+/* ── Numbers ──────────────────────────────────────────────────────────── */
+.code-syntax .hljs-number,
+.code-syntax .hljs-symbol,
+.code-syntax .hljs-bullet {
+  color: var(--syn-number);
+}
+
+/* ── Comments ─────────────────────────────────────────────────────────── */
+.code-syntax .hljs-comment,
+.code-syntax .hljs-quote {
+  color: var(--syn-comment);
+  font-style: italic;
+}
+
+/* ── Titles (function / class / section names) ────────────────────────── */
+.code-syntax .hljs-title,
+.code-syntax .hljs-title.function_,
+.code-syntax .hljs-title.class_,
+.code-syntax .hljs-section,
+.code-syntax .hljs-name {
+  color: var(--syn-title);
+}
+
+/* ── Types / builtins ─────────────────────────────────────────────────── */
+.code-syntax .hljs-type,
+.code-syntax .hljs-built_in,
+.code-syntax .hljs-class {
+  color: var(--syn-type);
+}
+
+/* ── Attributes / properties / variables ──────────────────────────────── */
+.code-syntax .hljs-attr,
+.code-syntax .hljs-attribute,
+.code-syntax .hljs-property,
+.code-syntax .hljs-variable,
+.code-syntax .hljs-template-variable,
+.code-syntax .hljs-params,
+.code-syntax .hljs-subst {
+  color: var(--syn-attr);
+}
+
+/* ── Meta / punctuation ───────────────────────────────────────────────── */
+.code-syntax .hljs-meta,
+.code-syntax .hljs-punctuation,
+.code-syntax .hljs-operator {
+  color: var(--syn-meta);
+}
+
+/* ── Diffs ────────────────────────────────────────────────────────────── */
+.code-syntax .hljs-deletion {
+  color: var(--syn-del);
+}
+
+/* ── Emphasis ─────────────────────────────────────────────────────────── */
+.code-syntax .hljs-emphasis {
+  font-style: italic;
+}
+
+.code-syntax .hljs-strong {
+  font-weight: var(--fw-semibold);
+}
+
+/* ── Block shape (Markdown fenced blocks) ─────────────────────────────── */
+/* Background / padding / radius come from the host (.md-prose pre); this only
+   guarantees the block can scroll rather than reflow. */
+.cb-pre {
+  overflow-x: auto;
+}
+
+/* ── Line-numbered file view ──────────────────────────────────────────── */
+.cb-code-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+.cb-code-table td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.cb-row {
+  /* Rows outside the viewport skip layout/paint, so a file with tens of
+     thousands of lines stays responsive without virtual scrolling. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 20px;
+}
+
+.cb-ln {
+  width: 1%;
+  min-width: 3ch;
+  padding: 0 var(--sp-3) 0 var(--sp-2);
+  text-align: right;
+  color: var(--text-3);
+  border-right: 1px solid var(--line);
+  user-select: none;
+}
+
+.cb-line {
+  padding-left: var(--sp-3);
+  /* Long lines scroll horizontally in the host; never wrap source code. */
+  white-space: pre;
+}

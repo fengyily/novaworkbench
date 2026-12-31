@@ -1,0 +1,182 @@
+/* ProjectCodeBrowser — page-local layout for the read-only code browser.
+ *
+ * Rules of the house (see CLAUDE.md → UI 一致性审计):
+ *  - every class here is prefixed `cb-`, so nothing reads as a shared
+ *    vocabulary class (btn-* / table-* / card-* …) defined outside index.css;
+ *  - colours come from design tokens only — no literals;
+ *  - Markdown typography is NOT redefined here: the rendered document gets
+ *    `.md-prose` from styles/markdown-prose.css, the single source of truth.
+ */
+
+.cb-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.cb-path {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+/* ── Loading skeleton ──────────────────────────────────────────────────── */
+.cb-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.cb-skeleton-row {
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+}
+
+/* ── Errors / empty / placeholder ──────────────────────────────────────── */
+.cb-error {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--tone-bad);
+  border-radius: var(--radius-md);
+  background: var(--tone-bad-soft);
+  color: var(--text-1);
+}
+
+.cb-error-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cb-empty,
+.cb-placeholder,
+.cb-truncated {
+  padding: var(--sp-4);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.cb-truncated {
+  padding: var(--sp-2) 0 0;
+}
+
+/* ── Directory table ───────────────────────────────────────────────────── */
+.cb-tree {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.cb-tree th {
+  text-align: left;
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.cb-tree td {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.cb-tree-row:hover {
+  background: var(--hover);
+}
+
+.cb-col-name {
+  /* The name column takes whatever the other two leave over. */
+  width: auto;
+}
+
+.cb-col-size,
+.cb-tree-size {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--text-2);
+}
+
+.cb-col-time,
+.cb-tree-time {
+  width: 1%;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+
+.cb-entry-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.cb-entry-link:hover {
+  color: var(--brand);
+}
+
+.cb-entry-name {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* ── File view ─────────────────────────────────────────────────────────── */
+.cb-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.cb-file-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.cb-file-name {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+
+.cb-file-meta {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.cb-view-switch {
+  margin-left: auto;
+  display: inline-flex;
+  gap: var(--sp-2);
+}
+
+/* Long lines scroll sideways instead of wrapping the source. */
+.cb-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--well);
+}
+
+.cb-md {
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  /* Width / line-height come from .md-prose; these only tune the surface. */
+  --md-prose-size: 15px;
+}

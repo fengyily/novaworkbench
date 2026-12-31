@@ -556,3 +556,43 @@ func (h *ProjectHandler) SetCommitPushConfig(w http.ResponseWriter, r *http.Requ
 	}
 	writeJSON(w, http.StatusOK, p)
 }
+
+// authorizeProject resolves the project behind the {id} path value and checks
+// that the caller may see it. Returns nil (after writing the error response)
+// when the project is missing or invisible.
+//
+// It mirrors ProjectClaudeDocHandler.authorize (project_claude_doc.go) so that
+// every project-scoped read endpoint shares one permission model: session user
+// + per-project isolation via ProjectService.CanAccess. Non-admins get a 404
+// rather than a 403 for projects they cannot see, which prevents id
+// enumeration.
+func authorizeProject(w http.ResponseWriter, r *http.Request, svc *service.ProjectService) *model.Project {
+	id := r.PathValue("id")
+	if id == "" {
+		writeError(w, http.StatusBadRequest, "MISSING_ID", "project id missing")
+		return nil
+	}
+	var userID string
+	isAdmin := true
+	if u := middleware.CurrentUser(r); u != nil {
+		userID = u.UserID
+		isAdmin = u.IsAdmin
+	}
+	if !isAdmin && userID != "" {
+		ok, err := svc.CanAccess(userID, false, id)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "ACCESS_CHECK_FAILED", err.Error())
+			return nil
+		}
+		if !ok {
+			writeError(w, http.StatusNotFound, "PROJECT_NOT_FOUND", "project not found")
+			return nil
+		}
+	}
+	p, err := svc.Get(id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "PROJECT_NOT_FOUND", "项目不存在")
+		return nil
+	}
+	return p
+}

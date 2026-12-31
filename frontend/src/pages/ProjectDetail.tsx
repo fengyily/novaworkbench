@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type DragEvent } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -2129,6 +2129,9 @@ export default function ProjectDetail() {
         <button className={`tab-btn${tab === 'claudeDoc' ? ' active' : ''}`} onClick={() => setTab('claudeDoc')}>
           {t('projects.detail.tabs.claudeDoc')}
         </button>
+        {/* Not an in-page tab: it navigates to the standalone code browser
+            (/projects/:id/code), which lives on its own route. */}
+        <Link className="tab-btn" to={`/projects/${id}/code`}>{t('projects.detail.tabs.code')}</Link>
       </div>
 
       {/* ── Overview ── */}
