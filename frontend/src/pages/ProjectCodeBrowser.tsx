@@ -32,7 +32,7 @@ import {
 import { Breadcrumb, type BreadcrumbItem } from '../components/Breadcrumb';
 import PageHeader from '../components/PageHeader';
 import CodeBlock from '../components/CodeBlock';
-import MarkdownRender, { ZoomableImage } from '../components/MarkdownRender';
+import MarkdownRender, { MermaidCode, ZoomableImage } from '../components/MarkdownRender';
 import { IconFileText, IconFolder } from '../components/icons';
 import { fmtNumber, fmtRelative } from '../utils/intl';
 import { errorMessage } from '../utils/errMsg';
@@ -153,18 +153,24 @@ function textOf(node: ReactNode): string {
  * CodePre renders a fenced block through CodeBlock so it gets the same
  * highlighting as the file view.
  *
- * It must NOT swallow every <pre>: MarkdownRender's default `code` component
- * turns ```mermaid blocks into a <MermaidBlock>, so for those the child is not
- * a <code> element at all. Anything that is not a plain <code> is passed
- * through untouched, which keeps mermaid diagrams working.
+ * MarkdownRender always overrides `code` with MermaidCode (see
+ * MarkdownRender.tsx), so the child of a <pre> is a MermaidCode element and
+ * never a plain string 'code' — both are accepted here so the check keeps
+ * working if the default override ever goes away.
+ *
+ * It must NOT swallow every <pre>: ```mermaid blocks have to keep flowing into
+ * MermaidCode's diagram renderer, so those are passed through untouched.
  */
 function CodePre({ children }: { children?: ReactNode }) {
-  if (isValidElement(children) && children.type === 'code') {
-    const props = children.props as { className?: string; children?: ReactNode };
-    const match = /language-([\w+#-]+)/.exec(props.className || '');
-    return <CodeBlock code={textOf(props.children)} lang={match ? match[1] : ''} />;
-  }
-  return <>{children}</>;
+  if (!isValidElement(children)) return <>{children}</>;
+  if (children.type !== 'code' && children.type !== MermaidCode) return <>{children}</>;
+  const props = children.props as { className?: string; children?: ReactNode };
+  const match = /language-([\w+#-]+)/.exec(props.className || '');
+  const lang = match ? match[1] : '';
+  if (lang === 'mermaid') return <>{children}</>;
+  // react-markdown hands the fenced source with its trailing newline; keeping
+  // it would render a dangling empty line inside the <pre>.
+  return <CodeBlock code={textOf(props.children).replace(/\n$/, '')} lang={lang} />;
 }
 
 interface RefProps {

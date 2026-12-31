@@ -71,7 +71,10 @@ function postProcessMermaidSvg(raw: string): string {
 
 // MermaidCode — react-markdown 的 code 组件 override。识别 ```mermaid 块，渲
 // 染为内联 SVG；其他语言走默认 <code>；`inline`（行内 `code`）始终走默认 <code>。
-function MermaidCode(props: {
+//
+// 导出是为了让调用方能识别它：MarkdownRender 默认把 `code` 覆盖成这个组件，
+// 所以 `pre` 收到的子元素 type 是 MermaidCode 而不是字符串 'code'。
+export function MermaidCode(props: {
   inline?: boolean;
   className?: string;
   children?: React.ReactNode;
