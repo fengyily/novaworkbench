@@ -103,28 +103,29 @@
 }
 
 /* ── Line-numbered file view ──────────────────────────────────────────── */
+/* Rows are grid <div>s, not <tr>/<td>: containment (content-visibility) does
+   not apply to internal table elements, so a table row can never skip its
+   layout/paint work. With divs the component can also mount only the rows
+   near the viewport for large files. */
 .cb-code-table {
-  width: 100%;
-  border-collapse: collapse;
+  /* Width follows the widest mounted line so long lines scroll in the host. */
+  width: max-content;
+  min-width: 100%;
   font-size: var(--fs-xs);
   line-height: 1.6;
 }
 
-.cb-code-table td {
-  padding: 0;
-  vertical-align: top;
-}
-
 .cb-row {
-  /* Rows outside the viewport skip layout/paint, so a file with tens of
-     thousands of lines stays responsive without virtual scrolling. */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 20px;
+  display: grid;
+  /* The gutter is sized from the line-count digits, so every row — mounted
+     or not — reserves the same column and the numbers stay aligned. */
+  grid-template-columns:
+    calc(var(--cb-ln-digits, 1) * 1ch + var(--sp-2) + var(--sp-3))
+    1fr;
+  align-items: start;
 }
 
 .cb-ln {
-  width: 1%;
-  min-width: 3ch;
   padding: 0 var(--sp-3) 0 var(--sp-2);
   text-align: right;
   color: var(--text-3);
