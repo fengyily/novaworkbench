@@ -19,7 +19,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -31,6 +31,7 @@ import {
 } from '../api/client';
 import { Breadcrumb, type BreadcrumbItem } from '../components/Breadcrumb';
 import PageHeader from '../components/PageHeader';
+import ProjectTabs from '../components/ProjectTabs';
 import CodeBlock from '../components/CodeBlock';
 import MarkdownRender, { MermaidCode, ZoomableImage } from '../components/MarkdownRender';
 import { IconFileText, IconFolder } from '../components/icons';
@@ -257,6 +258,7 @@ type CodeView =
 
 export default function ProjectCodeBrowser() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const params = useParams();
   const projectId = params.id ?? '';
   const { kind, path } = parseRest(params['*']);
@@ -364,6 +366,15 @@ export default function ProjectCodeBrowser() {
         breadcrumb={<Breadcrumb items={crumbs} />}
         title={t('projects.code.title')}
         meta={path ? <span className="cb-path">{path}</span> : undefined}
+      />
+
+      {/* Same tab row as the project detail page, so leaving the code browser
+          for another tab is one click instead of a browser Back. The detail
+          page reads `?tab=` on mount to land on the tab picked here. */}
+      <ProjectTabs
+        projectId={projectId}
+        active="code"
+        onSelect={(next) => navigate(`/projects/${projectId}?tab=${next}`)}
       />
 
       {loading && (
