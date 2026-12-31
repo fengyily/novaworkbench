@@ -352,6 +352,59 @@ func TestProjectCodeIgnoredFilesAreNotReadable(t *testing.T) {
 	}
 }
 
+// A symlink inside the project must not be a way around the ignore filter: the
+// literal path (docs/logo.png, docs/env.txt) matches no pattern, so git answers
+// "not ignored" for it while the bytes behind it are an ignored secret. Both
+// content endpoints have to ask git about the resolved path as well.
+func TestProjectCodeSymlinkToIgnoredFileIsNotReadable(t *testing.T) {
+	h, root := newIgnoredCodeTestHandler(t)
+
+	links := map[string]string{
+		"docs/logo.png": "../secret.png",
+		"docs/env.txt":  "../.env",
+	}
+	for name, target := range links {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, filepath.FromSlash(name))), 0o755); err != nil {
+			t.Fatalf("mkdir: %v", err)
+		}
+		if err := os.Symlink(target, filepath.Join(root, filepath.FromSlash(name))); err != nil {
+			t.Skipf("symlink not supported: %v", err)
+		}
+	}
+
+	denied := []struct{ method, query string }{
+		{"blob", "?path=docs/env.txt"},
+		{"blob", "?path=docs/env.txt&include_ignored=1"},
+		{"raw", "?path=docs/logo.png"},
+		{"raw", "?path=docs/logo.png&include_ignored=1"},
+	}
+	for _, c := range denied {
+		rec := callCodeAs(t, h, c.method, c.query, false, []string{"project.view"})
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("%s %s: status = %d, want 403 (body=%s)", c.method, c.query, rec.Code, rec.Body.String())
+			continue
+		}
+		env := decodeCode(t, rec)
+		if env.Success || env.Error.Code != "PATH_NOT_ALLOWED" {
+			t.Errorf("%s %s: error = %+v, want PATH_NOT_ALLOWED", c.method, c.query, env.Error)
+		}
+		if strings.Contains(rec.Body.String(), "TOKEN=secret") {
+			t.Errorf("%s %s leaked ignored content: %s", c.method, c.query, rec.Body.String())
+		}
+	}
+
+	// The listing must not advertise the links either.
+	rec := callCodeAs(t, h, "tree", "?path=docs", false, []string{"project.view"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("tree: status = %d (body=%s)", rec.Code, rec.Body.String())
+	}
+	for _, e := range decodeCode(t, rec).Data.Entries {
+		if e.Name == "logo.png" || e.Name == "env.txt" {
+			t.Errorf("symlink to an ignored file leaked into the listing: %s", e.Path)
+		}
+	}
+}
+
 // The three new patterns must win over the existing `GET /api/projects/{id}`
 // on a Go 1.22 ServeMux — the whole reason no route renaming was needed.
 func TestProjectCodeRoutesAreMoreSpecific(t *testing.T) {
