@@ -91,7 +91,7 @@ func TestProjectCodeSymlinkEscapeIsBlocked(t *testing.T) {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 
-	if _, err := readBlob(root, "link/secret.txt"); !errors.Is(err, errPathNotAllowed) {
+	if _, err := readBlob(root, "link/secret.txt", true); !errors.Is(err, errPathNotAllowed) {
 		t.Errorf("readBlob through escaping symlink = %v, want errPathNotAllowed", err)
 	}
 
@@ -194,7 +194,7 @@ func TestProjectCodeReadBlobText(t *testing.T) {
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "a.txt"), []byte("one\ntwo\nthree"))
 
-	res, err := readBlob(root, "a.txt")
+	res, err := readBlob(root, "a.txt", true)
 	if err != nil {
 		t.Fatalf("readBlob: %v", err)
 	}
@@ -219,7 +219,7 @@ func TestProjectCodeReadBlobEmptyFile(t *testing.T) {
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "empty.txt"), nil)
 
-	res, err := readBlob(root, "empty.txt")
+	res, err := readBlob(root, "empty.txt", true)
 	if err != nil {
 		t.Fatalf("readBlob: %v", err)
 	}
@@ -232,7 +232,7 @@ func TestProjectCodeReadBlobBinary(t *testing.T) {
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "bin.dat"), []byte("head\x00tail"))
 
-	res, err := readBlob(root, "bin.dat")
+	res, err := readBlob(root, "bin.dat", true)
 	if err != nil {
 		t.Fatalf("readBlob: %v", err)
 	}
@@ -245,7 +245,7 @@ func TestProjectCodeReadBlobBinary(t *testing.T) {
 
 	// Invalid UTF-8 is treated as binary too.
 	mustWrite(t, filepath.Join(root, "bad.txt"), []byte{0xff, 0xfe, 0xfd})
-	res, err = readBlob(root, "bad.txt")
+	res, err = readBlob(root, "bad.txt", true)
 	if err != nil {
 		t.Fatalf("readBlob(bad.txt): %v", err)
 	}
@@ -262,7 +262,7 @@ func TestProjectCodeReadBlobTooLarge(t *testing.T) {
 	}
 	mustWrite(t, filepath.Join(root, "big.txt"), big)
 
-	res, err := readBlob(root, "big.txt")
+	res, err := readBlob(root, "big.txt", true)
 	if err != nil {
 		t.Fatalf("readBlob: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestProjectCodeReadBlobDirectoryIsNotAFile(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "dir"), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	if _, err := readBlob(root, "dir"); !errors.Is(err, errNotRegularFile) {
+	if _, err := readBlob(root, "dir", true); !errors.Is(err, errNotRegularFile) {
 		t.Errorf("readBlob(dir) = %v, want errNotRegularFile", err)
 	}
 }
@@ -374,5 +374,77 @@ func TestProjectCodeRawContentType(t *testing.T) {
 		if got, isOK := rawContentType(name); isOK {
 			t.Errorf("rawContentType(%q) = (%q, true), want not allowed", name, got)
 		}
+	}
+}
+
+// initGitRepo turns dir into a git repository and reports whether it worked,
+// so callers can skip instead of failing on a machine without git.
+func initGitRepo(t *testing.T, dir string) bool {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		return false
+	}
+	if out, err := exec.Command("git", "-C", dir, "init").CombinedOutput(); err != nil {
+		t.Logf("git init failed: %v (%s)", err, out)
+		return false
+	}
+	return true
+}
+
+// The listing hides ignored entries, so the content reader must refuse them
+// too — otherwise .env / *.pem are one query parameter away.
+func TestProjectCodeReadBlobRefusesIgnoredFiles(t *testing.T) {
+	root := t.TempDir()
+	if !initGitRepo(t, root) {
+		t.Skip("git not available")
+	}
+
+	mustWrite(t, filepath.Join(root, ".gitignore"), []byte(".env\nnode_modules/\n*.pem\n"))
+	mustWrite(t, filepath.Join(root, ".env"), []byte("TOKEN=secret\n"))
+	mustWrite(t, filepath.Join(root, "node_modules", "pkg", "index.js"), []byte("x"))
+	mustWrite(t, filepath.Join(root, "sub", "key.pem"), []byte("key"))
+	mustWrite(t, filepath.Join(root, "keep.txt"), []byte("keep"))
+
+	// Ignored by default, including a path nested inside an ignored directory
+	// and spellings that are not the canonical relative path.
+	denied := []string{".env", "./.env", "sub/../.env", "node_modules/pkg/index.js", "sub/key.pem"}
+	for _, rel := range denied {
+		if _, err := readBlob(root, rel, false); !errors.Is(err, errPathNotAllowed) {
+			t.Errorf("readBlob(%q, false) = %v, want errPathNotAllowed", rel, err)
+		}
+	}
+
+	// A file git does not ignore needs no opt-in.
+	res, err := readBlob(root, "keep.txt", false)
+	if err != nil {
+		t.Fatalf("readBlob(keep.txt): %v", err)
+	}
+	if res.Content != "keep" {
+		t.Errorf("Content = %q, want keep", res.Content)
+	}
+
+	// The opt-in itself works; who gets it is the handler's decision.
+	res, err = readBlob(root, ".env", true)
+	if err != nil {
+		t.Fatalf("readBlob(.env, true): %v", err)
+	}
+	if res.Content != "TOKEN=secret\n" {
+		t.Errorf("Content = %q", res.Content)
+	}
+
+	// A committed file stays readable even when a pattern matches it: git does
+	// not report tracked paths as ignored, and a committed file is public in
+	// the repository anyway.
+	gitCfg := []string{"-C", root, "-c", "user.email=t@example.com", "-c", "user.name=t"}
+	if out, err := exec.Command("git", append(gitCfg, "add", "-f", "sub/key.pem")...).CombinedOutput(); err != nil {
+		t.Logf("git add failed: %v (%s)", err, out)
+		return
+	}
+	if out, err := exec.Command("git", append(gitCfg, "commit", "-m", "init")...).CombinedOutput(); err != nil {
+		t.Logf("git commit failed: %v (%s)", err, out)
+		return
+	}
+	if _, err := readBlob(root, "sub/key.pem", false); err != nil {
+		t.Errorf("readBlob(tracked sub/key.pem) = %v, want it readable", err)
 	}
 }

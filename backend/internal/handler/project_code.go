@@ -4,14 +4,18 @@
 // Routes:
 //
 //	GET /api/projects/{id}/tree?path=<rel>[&include_ignored=1]  → directory listing
-//	GET /api/projects/{id}/blob?path=<rel>                       → file content (JSON)
-//	GET /api/projects/{id}/raw?path=<rel>                        → bitmap bytes (no envelope)
+//	GET /api/projects/{id}/blob?path=<rel>[&include_ignored=1]  → file content (JSON)
+//	GET /api/projects/{id}/raw?path=<rel>[&include_ignored=1]   → bitmap bytes (no envelope)
 //
 // Permission model: these are project-scoped endpoints, guarded by
 // middleware.CurrentUser + ProjectService.CanAccess (via authorizeProject),
 // exactly like handler/project.go and handler/project_claude_doc.go — NOT by
 // RequirePermission("fs.browse"), which is the cross-project directory picker
 // permission and is not granted to viewer.
+//
+// include_ignored on /blob and /raw is a privilege rather than a plain query
+// parameter — see includeIgnoredRequested. On /tree it stays unguarded (it
+// only reveals names, never content).
 //
 // All path safety lives in project_code_fs.go; this file only authorizes,
 // parses query parameters and maps sentinel errors to HTTP statuses.
@@ -24,8 +28,33 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/novaworkbench/backend/internal/middleware"
 	"github.com/novaworkbench/backend/internal/service"
 )
+
+// includeIgnoredRequested reports whether this request may read git-ignored
+// files: the caller asked for it AND is entitled to it.
+//
+// /tree hides ignored entries by default precisely because they routinely hold
+// plaintext credentials, so the content endpoints must not be a way around
+// that — an unprivileged caller adding ?include_ignored=1 must not turn the
+// filter off. The opt-in is therefore limited to admins and holders of
+// "fs.browse", the permission behind the cross-project directory picker: it
+// already grants read access to arbitrary directories on the host, so an
+// ignored file inside a project the caller can read discloses nothing new.
+//
+// A denied opt-in is not an error: the request is simply served with the
+// default filtering, and an ignored path answers 403 PATH_NOT_ALLOWED.
+func includeIgnoredRequested(r *http.Request) bool {
+	if r.URL.Query().Get("include_ignored") != "1" {
+		return false
+	}
+	u := middleware.CurrentUser(r)
+	if u == nil {
+		return false
+	}
+	return u.IsAdmin || service.HasPermission(u.Permissions, "fs.browse")
+}
 
 // ProjectCodeHandler serves the project code browser.
 type ProjectCodeHandler struct {
@@ -55,7 +84,8 @@ func (h *ProjectCodeHandler) Tree(w http.ResponseWriter, r *http.Request) {
 }
 
 // Blob returns one file's content, or a placeholder flag for binary /
-// oversized files.
+// oversized files. Git-ignored files are refused with 403 unless the caller
+// is entitled to include_ignored (see includeIgnoredRequested).
 func (h *ProjectCodeHandler) Blob(w http.ResponseWriter, r *http.Request) {
 	p := authorizeProject(w, r, h.projectSvc)
 	if p == nil {
@@ -63,7 +93,7 @@ func (h *ProjectCodeHandler) Blob(w http.ResponseWriter, r *http.Request) {
 	}
 	rel := r.URL.Query().Get("path")
 
-	res, err := readBlob(p.LocalPath, rel)
+	res, err := readBlob(p.LocalPath, rel, includeIgnoredRequested(r))
 	if err != nil {
 		writeCodeFSError(w, err)
 		return
@@ -72,8 +102,10 @@ func (h *ProjectCodeHandler) Blob(w http.ResponseWriter, r *http.Request) {
 }
 
 // Raw streams a bitmap referenced from a Markdown document. Only whitelisted
-// raster formats are served (no SVG — see rawContentType). The success path
-// deliberately bypasses the JSON envelope; errors still use writeError.
+// raster formats are served (no SVG — see rawContentType). Git-ignored files
+// are refused with 403 unless the caller is entitled to include_ignored (see
+// includeIgnoredRequested). The success path deliberately bypasses the JSON
+// envelope; errors still use writeError.
 func (h *ProjectCodeHandler) Raw(w http.ResponseWriter, r *http.Request) {
 	p := authorizeProject(w, r, h.projectSvc)
 	if p == nil {
@@ -93,6 +125,12 @@ func (h *ProjectCodeHandler) Raw(w http.ResponseWriter, r *http.Request) {
 	}
 	if !st.Mode().IsRegular() {
 		writeCodeFSError(w, errNotRegularFile)
+		return
+	}
+	// Same ordering as readBlob: after we know the path is an existing regular
+	// file, before anything about its size or type is revealed.
+	if err := ensureNotIgnored(p.LocalPath, rel, includeIgnoredRequested(r)); err != nil {
+		writeCodeFSError(w, err)
 		return
 	}
 	if st.Size() > maxRawBytes {

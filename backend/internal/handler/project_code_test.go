@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/novaworkbench/backend/internal/db"
+	"github.com/novaworkbench/backend/internal/middleware"
 	"github.com/novaworkbench/backend/internal/service"
 )
 
@@ -243,6 +244,111 @@ func TestProjectCodeMissingProjectIs404(t *testing.T) {
 	env := decodeCode(t, rec)
 	if env.Error.Code != "PROJECT_NOT_FOUND" {
 		t.Errorf("error code = %q, want PROJECT_NOT_FOUND", env.Error.Code)
+	}
+}
+
+// newIgnoredCodeTestHandler is newCodeTestHandler on a git repository that
+// holds an ignored .env and an ignored secret.png, with a non-admin user
+// assigned to the project.
+func newIgnoredCodeTestHandler(t *testing.T) (*ProjectCodeHandler, string) {
+	t.Helper()
+	d, err := db.Init(db.Config{Driver: string(db.SQLite), SQLitePath: filepath.Join(t.TempDir(), "test.db")})
+	if err != nil {
+		t.Fatalf("db init: %v", err)
+	}
+	t.Cleanup(func() { _ = d.Close() })
+
+	root := t.TempDir()
+	if !initGitRepo(t, root) {
+		t.Skip("git not available")
+	}
+	mustWrite(t, filepath.Join(root, ".gitignore"), []byte(".env\nsecret.png\n"))
+	mustWrite(t, filepath.Join(root, ".env"), []byte("TOKEN=secret\n"))
+	mustWrite(t, filepath.Join(root, "secret.png"), []byte("\x89PNG\r\n\x1a\nfake"))
+	mustWrite(t, filepath.Join(root, "main.go"), []byte("package main\n"))
+
+	if _, err := d.Exec(
+		`INSERT INTO projects (id, name, local_path, status, default_branch) VALUES ('proj_code', 'p', ?, 'ready', 'main')`,
+		root,
+	); err != nil {
+		t.Fatalf("seed project: %v", err)
+	}
+	if _, err := d.Exec(
+		`INSERT INTO user_projects (user_id, project_id) VALUES ('u_viewer', 'proj_code')`,
+	); err != nil {
+		t.Fatalf("seed assignment: %v", err)
+	}
+	return NewProjectCodeHandler(service.NewProjectService(d, nil, nil)), root
+}
+
+// callCodeAs issues a request as an authenticated principal.
+func callCodeAs(t *testing.T, h *ProjectCodeHandler, method, query string, isAdmin bool, perms []string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, "/api/projects/proj_code/"+method+query, nil)
+	req.SetPathValue("id", "proj_code")
+	req = req.WithContext(middleware.WithUserContext(req.Context(), "u_viewer", "viewer", isAdmin, perms))
+	rec := httptest.NewRecorder()
+	switch method {
+	case "tree":
+		h.Tree(rec, req)
+	case "blob":
+		h.Blob(rec, req)
+	case "raw":
+		h.Raw(rec, req)
+	default:
+		t.Fatalf("unknown method %q", method)
+	}
+	return rec
+}
+
+// A viewer must not be able to read git-ignored files through /blob or /raw —
+// the listing hides them because they routinely hold plaintext credentials, so
+// the content endpoints must not be a way around that. include_ignored=1 is a
+// privilege, not a query parameter: it must not unlock anything for a caller
+// without it.
+func TestProjectCodeIgnoredFilesAreNotReadable(t *testing.T) {
+	h, _ := newIgnoredCodeTestHandler(t)
+
+	denied := []struct{ method, query string }{
+		{"blob", "?path=.env"},
+		{"blob", "?path=.env&include_ignored=1"},
+		{"raw", "?path=secret.png"},
+		{"raw", "?path=secret.png&include_ignored=1"},
+	}
+	for _, c := range denied {
+		rec := callCodeAs(t, h, c.method, c.query, false, []string{"project.view"})
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("%s %s: status = %d, want 403 (body=%s)", c.method, c.query, rec.Code, rec.Body.String())
+			continue
+		}
+		env := decodeCode(t, rec)
+		if env.Success || env.Error.Code != "PATH_NOT_ALLOWED" {
+			t.Errorf("%s %s: error = %+v, want PATH_NOT_ALLOWED", c.method, c.query, env.Error)
+		}
+		if env.Data.Content != "" || strings.Contains(rec.Body.String(), "TOKEN=secret") {
+			t.Errorf("%s %s leaked ignored content: %s", c.method, c.query, rec.Body.String())
+		}
+	}
+
+	// A file git does not ignore is unaffected, with or without the parameter.
+	for _, q := range []string{"?path=main.go", "?path=main.go&include_ignored=1"} {
+		rec := callCodeAs(t, h, "blob", q, false, []string{"project.view"})
+		if rec.Code != http.StatusOK {
+			t.Errorf("blob %s: status = %d, want 200 (body=%s)", q, rec.Code, rec.Body.String())
+		}
+	}
+
+	// The opt-in still exists for admins and for holders of fs.browse, which
+	// already grants read access to arbitrary directories on the host.
+	for _, perms := range [][]string{{"*"}, {"fs.browse"}} {
+		isAdmin := len(perms) == 1 && perms[0] == "*"
+		rec := callCodeAs(t, h, "blob", "?path=.env&include_ignored=1", isAdmin, perms)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("blob with perms %v: status = %d, want 200 (body=%s)", perms, rec.Code, rec.Body.String())
+		}
+		if env := decodeCode(t, rec); env.Data.Content != "TOKEN=secret\n" {
+			t.Errorf("blob with perms %v: content = %q", perms, env.Data.Content)
+		}
 	}
 }
 

@@ -13,7 +13,10 @@
 //   - ".git" is rejected outright (it may hold credentials in .git/config and
 //     GitHub does not expose it either);
 //   - the final path is symlink-resolved and re-checked with isUnderAnyRoot,
-//     which is what catches a link inside the project pointing at ~/.ssh.
+//     which is what catches a link inside the project pointing at ~/.ssh;
+//   - content reads (readBlob, and /raw via ensureNotIgnored) refuse paths git
+//     ignores, so the files the listing hides are not readable through the
+//     content endpoints.
 //
 // All limits are deliberately GitHub-ish: 1 MiB per blob, 2000 entries per
 // directory, an 8 KB binary sniff window.
@@ -262,10 +265,44 @@ func listTree(root, rel string, includeIgnored bool) (*TreeResult, error) {
 	return &TreeResult{Path: parentRel, Entries: entries, Truncated: truncated}, nil
 }
 
+// ensureNotIgnored rejects a project-relative path that git ignores.
+//
+// listTree hides ignored entries by default, so without this check the content
+// endpoints would hand out exactly the files the UI pretends do not exist —
+// .env, .npmrc, *.pem and friends, which is where plaintext credentials live.
+// The caller opts out with includeIgnored; the handler decides who may.
+//
+// Degradation deliberately mirrors listTree: gitIgnored returns an empty map
+// when git is missing, the directory is not a repository, or the command
+// fails, and nothing is filtered then. A project without git has no ignore
+// rules to enforce, and failing closed would make every blob unreadable
+// whenever git hiccups.
+func ensureNotIgnored(root, rel string, includeIgnored bool) error {
+	if includeIgnored {
+		return nil
+	}
+	clean := normRel(rel)
+	if clean == "" {
+		return nil
+	}
+	// Exactly one path goes in, so any answer from git means "ignored" — this
+	// does not depend on git echoing our spelling back byte for byte. git
+	// reports paths nested inside an ignored directory too, and it stays quiet
+	// about tracked files even when a pattern would match them (a committed
+	// file is public in the repository, exactly like on GitHub).
+	if len(gitIgnored(root, []string{clean})) > 0 {
+		return errPathNotAllowed
+	}
+	return nil
+}
+
 // readBlob reads one file. Oversized and binary files come back flagged with
 // an empty Content rather than as an error — the UI renders a placeholder for
 // them, which is exactly what GitHub does.
-func readBlob(root, rel string) (*BlobResult, error) {
+//
+// Git-ignored files are refused with errPathNotAllowed unless includeIgnored
+// is set; see ensureNotIgnored.
+func readBlob(root, rel string, includeIgnored bool) (*BlobResult, error) {
 	full, err := resolveInRoot(root, rel)
 	if err != nil {
 		return nil, err
@@ -276,6 +313,12 @@ func readBlob(root, rel string) (*BlobResult, error) {
 	}
 	if !st.Mode().IsRegular() {
 		return nil, errNotRegularFile
+	}
+	// Checked only once the path is known to exist and be a regular file, so a
+	// missing path still reports 404 instead of leaking ignore status, and
+	// before any size handling so an ignored file reveals nothing at all.
+	if err := ensureNotIgnored(root, rel, includeIgnored); err != nil {
+		return nil, err
 	}
 
 	cleanRel := normRel(rel)
